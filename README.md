@@ -247,7 +247,7 @@ The run cache is keyed by method, seed and parameter overrides. Delete `results/
 
 ## Licensing and attribution
 
-- **Our code** (PhysaRoute source, web app, tests and documentation) is released under the [MIT licence](LICENSE).
+- **Our code** (PhysaRoute source, web app, tests and documentation) is released under the [MIT licence](LICENSE). Third-party components and data are listed in [NOTICE](NOTICE).
 - **[MoeBuTa/SlimeMould](https://github.com/MoeBuTa/SlimeMould)** by Wenxiao Zhang (CITS4403, The University of Western Australia, 2022) provides the baseline cellular automaton and the Nanjing metro station and line data. The repository has no licence file, so none of its code or data files are included. Users clone it from its source, and PhysaRoute imports it unmodified for academic comparison, with attribution.
 - **OpenStreetMap data** in `data/raw/osm_*.json` is © OpenStreetMap contributors and available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Network results derived from it are shared under the same terms.
 - **SRTM 90 m elevation** (NASA/USGS, public domain) was retrieved through the [OpenTopoData](https://www.opentopodata.org/) API.
