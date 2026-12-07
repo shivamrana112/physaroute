@@ -37,8 +37,8 @@ We scored each candidate from 1 (weak) to 5 (strong) on five criteria. The score
 
 | Domain | Real problem | Data available offline / free | Fit to Physarum mechanics | Gap after review | Feasibility in EL time | Selected |
 | --- | --- | --- | --- | --- | --- | --- |
-| Disaster: flood-resilient access to hospitals | Keep emergency access when roads flood | OSM roads and hospitals, SRTM DEM, repo metro data | 5: transport network + damage response + memory | Physarum flood/evacuation work is static or uses living mould (sec. 6) | 5 | ✔ |
-| Smart-city transit design | New transit links | OSM, GTFS (not for Nanjing) | 5 | Heavily studied since Tero 2010 | 4 | |
+| Disaster: flood-resilient access to hospitals | Keep emergency access when roads flood | OSM roads, hospitals and metro, SRTM DEM | 5: transport network + damage response + memory | Physarum flood/evacuation work is static or uses living mould (sec. 6) | 5 | ✔ |
+| Smart-city transit design | New transit links | OSM, partial GTFS for Indian metros | 5 | Heavily studied since Tero 2010 | 4 | |
 | Hospital logistics | Supply delivery between hospitals | Facility data only | 3 | Few Physarum works, weak demand data | 3 | |
 | Wireless sensor networks | Energy-aware routing | Synthetic only | 3 | Crowded, simulation only | 4 | |
 | Supply chains | Capacitated network design | Benchmarks only | 4 | Zhang et al. 2014–2017 | 3 | |
@@ -48,15 +48,19 @@ We scored each candidate from 1 (weak) to 5 (strong) on five criteria. The score
 
 The flood-resilient hospital access problem was chosen for five reasons:
 
-- it reuses the original project's real Nanjing stations as demand;
-- it adds open, verifiable data (roads, hospitals, elevation);
+- Indian metro cities flood repeatedly and severely, and road access to hospitals is one of the first things lost (Delhi 2023, Mumbai 2005, Chennai 2015, Hyderabad 2020, Bengaluru 2022);
+- every input is open and verifiable for every city (OpenStreetMap roads, hospitals and metro; SRTM elevation);
 - it exercises the behaviours the original code lacked (flow-driven reinforcement, decay, pruning, memory);
-- Nanjing has a documented flood context, with the record Yangtze level of about 10.3 m at the Nanjing gauge in July 2020 (CGTN, China Daily);
+- five cities with different flood mechanisms (river, coast, lake chains) test whether a single parameter setting transfers;
 - it supports measurable comparison against established graph algorithms.
+
+**Why these five cities.** They are India's largest metro-rail cities and each has a recent, documented urban flood: the Yamuna at Delhi's Old Railway Bridge reached a record 208.66 m on 13 July 2023, beating 207.49 m from 1978; Santacruz in Mumbai recorded 944 mm of rain in 24 hours on 26 July 2005; Chennai received about 300 mm on 1 December 2015, with surplus releases from Chembarambakkam lake sending the Adyar over its banks; Hyderabad received about 192 mm on 13 October 2020 and the Musi overflowed; in Bengaluru, overnight rain of about 131 mm on 4–5 September 2022 made lakes such as Bellandur overflow onto the Outer Ring Road. Kolkata was left out to keep the compute budget within the project's limits.
+
+**History.** An earlier version of this project used Nanjing, the city of the original SlimeMould dataset. HARP's default parameters and the k = 8 variant were chosen there. The Nanjing data and results were removed when the project moved to India, so the Indian cities are out-of-sample for every HARP parameter.
 
 ## 3. Proposal
 
-**Title.** HARP: a hazard-aware, resilient Physarum transport model for flood-robust hospital access networks in Nanjing.
+**Title.** HARP: a hazard-aware, resilient Physarum transport model for flood-robust hospital access networks in five Indian metro cities.
 
 **Problem statement.** Emergency planners need a road backbone that is:
 
@@ -81,12 +85,12 @@ Minimum-length designs such as Steiner trees are fragile. Maximum-redundancy des
 
 **System architecture.**
 
-- A data pipeline (fetch, then build) produces one processed network file.
+- A city registry (`config.CITIES`) defines each study area; a data pipeline (fetch, then build) produces one processed network file per city.
 - The models (the original adapter, one Physarum engine shared by Tero and HARP, and the graph baselines) all output a boolean mask of road links.
 - `metrics.py` scores any mask the same way.
-- `experiments.py` caches each run by configuration hash.
-- `report.py` aggregates runs and runs the statistical tests.
-- `api.py` exposes live sessions, batch jobs and exports, and the canvas/SVG front end consumes them.
+- `experiments.py` caches each run by configuration hash, in a separate run store per city.
+- `report.py` aggregates runs per city, then pools paired tests across cities.
+- `api.py` takes a `city` parameter on every endpoint and exposes live sessions, batch jobs and exports; the canvas/SVG front end has a city switcher.
 
 **Dataset requirements.**
 
@@ -94,7 +98,7 @@ Minimum-length designs such as Steiner trees are fragile. Maximum-redundancy des
 - Terminals: stations with demand weights and hospitals with capacity.
 - An elevation grid for the hazard and flood scenarios.
 
-All are fetched from public sources and cached in `data/raw`.
+All are fetched from public sources and cached in `data/raw/<city>/`.
 
 **Expected outcomes.**
 
@@ -211,14 +215,15 @@ The individual elements exist separately. Our contribution is their integration 
 ## 7. Limitations
 
 - **Roads.** Only secondary roads and above are included, and one-way restrictions are ignored. Dual carriageways appear as parallel links, which inflates the total length of the full graph.
-- **Demand.** Demand is the number of metro lines serving a station, not population or call volume.
-- **Hospitals.** Capacity uses OSM bed tags where present (most are missing; missing values default to weight 1). Hospitals are merged within 600 m, and clinics tagged as hospitals may remain.
+- **Demand.** Demand is the number of metro lines serving a station, not population or call volume. Buses and Mumbai's suburban railway, which carry most trips, are not represented.
+- **Hospitals.** Indian OSM tags hundreds of small clinics as hospitals. We keep campus polygons, records with ≥ 50 beds and `emergency=yes`, merged within 800 m. This depends on how thoroughly each city is mapped, and bed tags are almost always missing, so most hospitals get weight 1.
 - **Flood model.**
-  - It is a connected bathtub model on a 64 × 64 SRTM grid (about 520 m spacing) using the SRTM vertical datum.
-  - It ignores levees, pumping, rainfall flooding and flow timing.
-  - Levels are stress-test scenarios, not forecasts, and they are not tied to the gauge datum.
+  - It is a connected bathtub model on a 64 × 64 SRTM grid (about 450–700 m spacing).
+  - It ignores levees, drains, pumping, tides, rainfall intensity and flow timing. Floods in Mumbai, Bengaluru, Hyderabad and Chennai were mostly rain-driven, so the model ranks roads by low, hydraulically connected ground rather than reproducing events.
+  - Levels are stress-test scenarios, not forecasts. SRTM heights and the Yamuna gauge are both referenced to mean sea level, but the 90 m grid is far too coarse to place a gauge level on the map exactly.
 - **Readout.** The threshold-plus-repair readout is our choice. It is applied identically to every Physarum variant, and the dynamic experiment also reports threshold-only service.
-- **Parameters.** α, k, λ and the boost settings were chosen on this city with the sensitivity study and calibration runs (calibration history in `docs/RESULTS.md`). They are not validated on a second city.
+- **Parameters.** α, k, λ and the boost settings were chosen on Nanjing in the earlier version and are used unchanged here; the sensitivity study is repeated on Delhi only.
+- **Data access.** The data were downloaded once from public APIs and are stored in `data/raw`. Overpass results change as OSM is edited, so a fresh download will not match exactly.
 - **Original baseline.** The original model works in Euclidean lattice space. Routing its edges along roads is our adaptation, needed to score it on the same graph.
 
 ## 8. References
@@ -245,5 +250,9 @@ The individual elements exist separately. Our contribution is their integration 
 20. Kasmalkar, I. et al. (2024). Flow-tub model: a modified bathtub flood model with hydraulic connectivity and path-based attenuation. *MethodsX* 12, 102524. https://doi.org/10.1016/j.mex.2023.102524
 21. Williams, L. L., Lück-Vogel, M. (2020). Comparative assessment of the GIS based bathtub model and an enhanced bathtub model for coastal inundation. *J. Coastal Conservation* 24, 23. https://doi.org/10.1007/s11852-020-00735-x
 22. Mehlhorn, K. (1988). A faster approximation algorithm for the Steiner problem in graphs. *Inf. Process. Lett.* 27(3), 125–128. https://doi.org/10.1016/0020-0190(88)90066-X
-23. CGTN (18 July 2020). China issues red alert for flood in Yangtze River's Nanjing section. https://news.cgtn.com/news/2020-07-18/China-issues-red-alert-for-flood-in-Yangtze-River-s-Nanjing-section-SdIi8PPQcM/index.html
+23. Outlook India (July 2023). Yamuna recedes after crossing danger mark in Delhi (record 208.66 m on 13 July 2023). https://www.outlookindia.com/national/yamuna-recedes-after-crossing-danger-mark-in-delhi-news-310935
+25. NOAA NCEI (July 2005). Global hazards and significant events: 944 mm of rain in Mumbai on 26 July 2005. https://www.ncei.noaa.gov/sotc/hazards/200507
+26. Comptroller and Auditor General of India (2017). Report No. 4 of 2017: Performance audit of flood management and response in Chennai. https://cag.gov.in/
+27. Singh, G. P., Khole, M. (2024). A study of extreme rainfall events and urban flooding over Hyderabad, October 2020. *Mausam* 75(2), 443–460. https://doi.org/10.54302/mausam.v75i2.6047
+28. Down To Earth (September 2022). Bengaluru floods: city's stormwater drains are not good enough. https://www.downtoearth.org.in/climate-change/bengaluru-floods-city-s-stormwater-drains-are-not-good-enough-government-has-known-it-for-long-84800
 24. Zhang, W. (2022). SlimeMould, CITS4403 project. https://github.com/MoeBuTa/SlimeMould

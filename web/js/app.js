@@ -7,10 +7,21 @@ const view = $("#view");
 const tooltip = $("#tooltip");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const S = { net: null, summary: null, status: null, results: {} };
+const S = { city: null, cities: [], net: null, summary: null, status: null, results: {}, overview: null };
+
+const CITY_FREE = /^\/api\/(cities|overview|sim\/)/;
+function cq(path) {
+  if (!S.city || !path.startsWith("/api/") || CITY_FREE.test(path) || /[?&]city=/.test(path)) return path;
+  return path + (path.includes("?") ? "&" : "?") + "city=" + encodeURIComponent(S.city);
+}
+
+function cityName() {
+  return (S.net && S.net.meta.city_name) || (S.cities.find((c) => c.id === S.city) || {}).name || "the city";
+}
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, {
+  if (opts.body && (path === "/api/sim" || path === "/api/experiments")) opts = { ...opts, body: { city: S.city, ...opts.body } };
+  const r = await fetch(cq(path), {
     headers: { "Content-Type": "application/json" },
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -27,7 +38,7 @@ const LABEL = {
   harp: "HARP (proposed)", tero: "Tero 2010 solver", original: "Original SlimeMould",
   steiner: "Steiner tree", steiner_hazard: "Hazard-weighted Steiner", steiner_aug: "Steiner + augmentation",
   sp_union: "All-pairs Dijkstra union", access_spt: "Nearest-hospital Dijkstra", mst: "Terminal MST",
-  steiner_resolve: "Steiner re-solved per stage",
+  steiner_resolve: "Steiner re-solved per stage", harp_k8: "HARP, k = 8",
 };
 const COLOR = {
   harp: "#D99A00", tero: "#4B5B63", original: "#9A7FB8", steiner: "#2F79AE", steiner_hazard: "#5BA3C9",
@@ -46,8 +57,8 @@ function showTip(html, e) {
 function termTip(t, e) {
   if (!t) return showTip(null);
   const body = t.kind === "hospital"
-    ? `<b>${t.name}</b>${t.name_zh && t.name_zh !== t.name ? `<br>${t.name_zh}` : ""}<br>Hospital · capacity weight ${fmt(t.weight, 2)}${t.beds ? ` (${t.beds} beds)` : ""}<br>OSM ${t.osm}`
-    : `<b>Metro station</b><br>Lines: ${(t.lines || []).join(", ") || "unknown"}<br>Demand weight ${t.weight}`;
+    ? `<b>${t.name}</b>${t.name_local ? `<br>${t.name_local}` : ""}<br>Hospital · capacity weight ${fmt(t.weight, 2)}${t.beds ? ` (${t.beds} beds)` : ""}<br>OSM ${t.osm}`
+    : `<b>${t.name || "Metro station"}</b><br>Metro station · ${(t.lines || []).join(", ") || "line unknown"}<br>Demand weight ${t.weight}`;
   showTip(body + `<br><span style="opacity:.7">snapped ${t.snap_m} m to road graph</span>`, e);
 }
 
@@ -117,10 +128,10 @@ views.overview = async (root) => {
   root.innerHTML = `
   <header class="view-head">
     <h1>Hospital access networks that stay connected as the water rises</h1>
-    <p class="lede" id="hero-lede">A Physarum polycephalum transport model grows a road backbone linking Nanjing's metro stations to its hospitals, steers its tubes away from low-lying roads and re-grows around flooded ones. Drag the water level to see which designs keep people connected to care.</p>
+    <p class="lede" id="hero-lede"></p>
   </header>
   <section class="hero">
-    <div class="plate-wrap" id="hero-plate"><canvas aria-label="Map of central Nanjing with the selected network"></canvas>
+    <div class="plate-wrap" id="hero-plate"><canvas aria-label="Map of the selected city with the selected network"></canvas>
       <div class="plate-legend"><span><i style="background:#FFC41E"></i>network</span><span><i style="background:#3C8DC4"></i>flooded road</span><span><i class="sq" style="background:#F0624D"></i>hospital</span><span><i class="dot" style="background:#CFE0E8"></i>metro station</span></div>
       <div class="plate-badge" id="hero-badge"></div>
     </div>
@@ -137,18 +148,24 @@ views.overview = async (root) => {
       <p class="small muted">Percentages are relative to what the full road network could still serve at this water level, so a design scores 100% if it loses no one the city's roads could have saved.</p>
     </div>
   </section>
+  <section class="event" id="event"></section>
   <section class="findings" id="findings"></section>
+  <h2>Across India's metro cities</h2>
+  <p class="small muted" style="max-width:80ch">The same models, parameters and metrics on five cities. Click a row to switch city. Each cell is the mean over seeds from the stored experiment runs.</p>
+  <div id="cities-table"></div>
   <h2>System status</h2>
   <div id="status-table"></div>`;
   await ensureBase();
   const [lo, hi] = levelRange();
-  $("#hero-level", root).innerHTML = slider("lvl", "Water level above SRTM datum", lo.toFixed(1), hi.toFixed(1), 0.1, lo.toFixed(1), " m");
+  $("#hero-level", root).innerHTML = slider("lvl", "Water level above mean sea level", lo.toFixed(1), hi.toFixed(1), 0.1, lo.toFixed(1), " m");
   const lvl = bindOut(root, "lvl", " m", (v) => v.toFixed(1));
   const plate = new Plate($("#hero-plate canvas", root), S.net, { particles: false, onHover: termTip });
   const methods = ["harp", "tero", "steiner", "original"];
   let current = "harp";
   const masks = {};
-  $("#hero-lede", root).textContent = `A Physarum polycephalum transport model grows a road backbone linking ${S.net.meta.n_demand} metro stations to ${S.net.meta.n_hospital} hospitals across central Nanjing, steers its tubes away from low-lying roads and re-grows around flooded ones. Drag the water level to see which designs keep people connected to care.`;
+  const M = S.net.meta;
+  $("#hero-lede", root).textContent = `A Physarum polycephalum transport model grows a road backbone linking ${M.n_demand} ${M.metro_system} stations to ${M.n_hospital} major hospitals across ${M.city_name}, steers its tubes away from low-lying roads and re-grows around flooded ones. Drag the water level to see which designs keep people connected to care.`;
+  $("#event", root).innerHTML = `<div class="event-card"><div class="k">Why ${M.city_name}</div><p>${M.event}</p><p class="small muted">Flood source in this model: ${M.water}. Water levels are metres above mean sea level on the SRTM terrain model; ${M.event_level ? `for comparison, the ${M.event_level.toFixed(2)} m gauge record is on the same datum, but a 90 m terrain model is far too coarse to place it exactly.` : "rain-driven floods are approximated by filling the lowest, hydraulically connected ground first."}</p></div>`;
   const update = () => {
     const L = +lvl.value;
     plate.mask = masks[current] || [];
@@ -171,14 +188,15 @@ views.overview = async (root) => {
   let alive = true;
   methods.forEach((m) => result(m).then((r) => { masks[m] = r.mask; if (alive) update(); }).catch(() => { masks[m] = null; if (alive) update(); }));
   renderFindings($("#findings", root));
+  renderCities($("#cities-table", root));
   const st = S.status || (S.status = await api("/api/status"));
   const m = st.meta;
   $("#status-table", root).innerHTML = `<div class="table-scroll"><table>
     <tr><th>Component</th><th>State</th></tr>
     <tr><td>Road graph (OSM motorway–secondary, degree-2 nodes contracted)</td><td>${m.n_nodes} junctions, ${m.n_edges} road links, ${m.total_road_km} km</td></tr>
-    <tr><td>Demand hubs (metro stations from the original repository)</td><td>${m.n_demand}</td></tr>
-    <tr><td>Hospitals (OSM amenity=hospital, merged within 600 m)</td><td>${m.n_hospital}</td></tr>
-    <tr><td>Elevation (SRTM 90 m via OpenTopoData)</td><td>${S.net.dem.lats.length} × ${S.net.dem.lons.length} grid</td></tr>
+    <tr><td>Demand hubs (${m.metro_system} stations, OSM)</td><td>${m.n_demand} of ${m.raw_counts.station_nodes} station nodes after merging within 250 m</td></tr>
+    <tr><td>Major hospitals (OSM campuses, ≥ 50 beds or emergency, merged within 800 m)</td><td>${m.n_hospital} of ${m.raw_counts.hospital_tags} amenity=hospital records</td></tr>
+    <tr><td>Elevation (${m.sources.elevation})</td><td>${S.net.dem.lats.length} × ${S.net.dem.lons.length} grid</td></tr>
     <tr><td>Stored experiment runs</td><td>${st.runs}</td></tr>
     <tr><td>Live simulation sessions</td><td>${st.sessions}</td></tr>
   </table></div>`;
@@ -201,6 +219,20 @@ function renderFindings(host) {
   ];
   if (d.harp_full && d.tero) items.push({ v: pct(d.harp_full.service_auc.mean), t: `Average service during a five-stage rising flood with online re-adaptation; Tero 2010 reaches ${pct(d.tero.service_auc.mean)}.` });
   host.innerHTML = items.map((i) => `<div class="finding"><div class="v num">${i.v}</div><p>${i.t}</p></div>`).join("");
+}
+
+async function renderCities(host) {
+  if (!S.overview) S.overview = await api("/api/overview").catch(() => null);
+  const o = S.overview;
+  if (!o || !o.main || !Object.keys(o.main).length) { host.innerHTML = `<div class="notice">No cross-city results yet. Run <code>python -m physaroute.pipeline experiments</code>.</div>`; return; }
+  const ms = ["harp", "tero", "steiner", "steiner_hazard", "original"];
+  const v = (c, m, k) => (o.main[c][m] || {})[k];
+  const pct = (x) => (x == null ? "–" : (100 * x).toFixed(1) + "%");
+  host.innerHTML = `<div class="table-scroll"><table class="city-table"><tr><th rowspan="2">City</th><th colspan="${ms.length}">Flood resilience (demand kept connected)</th><th colspan="3">Network length, km</th></tr>
+    <tr>${ms.map((m) => `<th>${LABEL[m]}</th>`).join("")}<th>HARP</th><th>Tero</th><th>Steiner</th></tr>
+    ${Object.keys(o.main).map((c) => `<tr class="${c === S.city ? "hl" : ""} clickable" data-city="${c}"><td>${o.cities[c].name}</td>${ms.map((m) => `<td>${pct(v(c, m, "resilience_index"))}</td>`).join("")}<td>${fmt(v(c, "harp", "TL_km"), 0)}</td><td>${fmt(v(c, "tero", "TL_km"), 0)}</td><td>${fmt(v(c, "steiner", "TL_km"), 0)}</td></tr>`).join("")}
+  </table></div>`;
+  host.querySelectorAll("tr[data-city]").forEach((tr) => tr.addEventListener("click", () => setCity(tr.dataset.city)));
 }
 
 const PARAMS = [
@@ -270,7 +302,7 @@ class SimController {
 views.simulation = async (root) => {
   root.innerHTML = `
   <header class="view-head"><h1>Live simulation</h1>
-  <p class="lede">Each iteration solves Kirchhoff's flow equations over the real Nanjing road graph, thickens tubes that carry flux and lets idle ones decay. Bright beads show shuttle streaming along tubes that survive the threshold.</p></header>
+  <p class="lede">Each iteration solves Kirchhoff's flow equations over the real <span class="city-name"></span> road graph, thickens tubes that carry flux and lets idle ones decay. Bright beads show shuttle streaming along tubes that survive the threshold.</p></header>
   <section class="workbench">
     <div>
       <div class="plate-wrap plate-tall" id="sim-plate"><canvas aria-label="Simulation plate"></canvas>
@@ -391,10 +423,10 @@ views.simulation = async (root) => {
 
 views.environment = async (root) => {
   root.innerHTML = `
-  <header class="view-head"><h1>Nanjing environment</h1>
-  <p class="lede">Everything on this map is real data: OpenStreetMap roads and hospitals, the metro stations used by the original SlimeMould project, and SRTM elevation. The flood layer is a hydraulically connected bathtub model grown outward from the Yangtze channel.</p></header>
+  <header class="view-head"><h1><span class="city-name"></span> environment</h1>
+  <p class="lede">Everything on this map is real data: OpenStreetMap roads, hospitals and metro lines, and SRTM 90 m elevation. The flood layer is a hydraulically connected bathtub model grown outward from the lowest ground: <span id="env-water"></span>.</p></header>
   <section class="workbench">
-    <div class="plate-wrap plate-tall" id="env-plate"><canvas aria-label="Nanjing data layers"></canvas>
+    <div class="plate-wrap plate-tall" id="env-plate"><canvas aria-label="City data layers"></canvas>
       <div class="plate-legend" id="env-legend"></div></div>
     <aside>
       <div class="panel"><h3>Layers</h3>
@@ -412,6 +444,7 @@ views.environment = async (root) => {
   <div class="table-scroll" id="env-hosp"></div>`;
   await ensureBase();
   const net = S.net;
+  $("#env-water", root).textContent = net.meta.water;
   const plate = new Plate($("#env-plate canvas", root), net, { showMetro: true, onHover: termTip });
   const [lo, hi] = levelRange();
   $("#env-level", root).innerHTML = slider("elv", "Show roads flooded at", lo.toFixed(1), hi.toFixed(1), 0.1, lo.toFixed(1), " m");
@@ -431,9 +464,9 @@ views.environment = async (root) => {
   upd();
   const m = net.meta;
   $("#env-data", root).innerHTML = Object.entries(m.sources).map(([k, v]) => `<p><b>${k[0].toUpperCase() + k.slice(1)}</b><br>${v}</p>`).join("") +
-    `<p><b>Processing</b><br>${m.raw_counts.osm_nodes.toLocaleString()} OSM nodes reduced to ${m.n_nodes} junctions and ${m.n_edges} links by splitting ways at intersections, keeping the largest connected component and contracting degree-2 nodes. Terminals snapped to the nearest junction.</p>`;
+    `<p><b>Metro lines in OSM</b><br>${(net.metro_routes || []).map((r) => r[0]).filter((v, i, a) => v && a.indexOf(v) === i).join(", ") || "none"}</p><p><b>Processing</b><br>${m.raw_counts.osm_nodes.toLocaleString()} OSM nodes reduced to ${m.n_nodes} junctions and ${m.n_edges} links by splitting ways at intersections, keeping the largest connected component and contracting degree-2 nodes. Terminals snapped to the nearest junction.</p>`;
   const hs = net.terminals.filter((t) => t.kind === "hospital");
-  $("#env-hosp", root).innerHTML = `<table><tr><th>Hospital</th><th>Local name</th><th>Beds (OSM)</th><th>Weight</th><th>Snap distance</th><th>Ground elevation</th></tr>${hs.map((h) => `<tr><td>${h.name}</td><td>${h.name_zh || ""}</td><td>${h.beds ?? "–"}</td><td>${fmt(h.weight, 2)}</td><td>${h.snap_m} m</td><td>${fmt(net.nodes[h.node].z, 1)} m</td></tr>`).join("")}</table>`;
+  $("#env-hosp", root).innerHTML = `<table><tr><th>Hospital</th><th>Local name</th><th>Beds (OSM)</th><th>Weight</th><th>Snap distance</th><th>Ground elevation</th></tr>${hs.map((h) => `<tr><td>${h.name}</td><td>${h.name_local || ""}</td><td>${h.beds ?? "–"}</td><td>${fmt(h.weight, 2)}</td><td>${h.snap_m} m</td><td>${fmt(net.nodes[h.node].z, 1)} m</td></tr>`).join("")}</table>`;
   return () => plate.destroy();
 };
 
@@ -536,8 +569,8 @@ views.analytics = async (root) => {
   const t = s.tests || {};
   const testRow = (name, obj) => obj ? cols.filter(([k]) => obj[k]).map(([k, l]) => { const o = obj[k]; return `<tr><td>${name}</td><td>${l}</td><td>${o.n}</td><td>${o.mean_diff != null ? fmt(o.mean_diff, 3) : "–"}</td><td>${o.effect_rbc != null ? fmt(o.effect_rbc, 2) : "–"}</td><td>${o.p != null ? (o.p < 0.001 ? o.p.toExponential(1) : o.p.toFixed(3)) : "n/a"}</td></tr>`; }).join("") : "";
   root.innerHTML = `
-  <header class="view-head"><h1>Results</h1>
-  <p class="lede">All numbers below are read from ${s.n_runs} stored runs. Stochastic models use 10 seeds (original lattice: 5); intervals are 95% t-intervals across seeds. Underlined values are the best in each column among designs that connect at least 95% of terminal pairs.</p></header>
+  <header class="view-head"><h1>Results · ${cityName()}</h1>
+  <p class="lede">All numbers below are read from ${s.n_runs} stored runs for ${cityName()}. Stochastic models use ${s.main.harp ? s.main.harp.TL_km.n : 10} seeds (original lattice: ${s.main.original ? s.main.original.TL_km.n : "–"}); intervals are 95% t-intervals across seeds. Underlined values are the best in each column among designs that connect at least 95% of terminal pairs.</p></header>
   <div class="table-scroll"><table>
     <tr><th>Method</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
     ${order.map((m) => `<tr class="${m === "harp" ? "hl" : ""}"><td>${LABEL[m]}</td>${cols.map(([k, , d]) => `<td>${cell(s.main[m][k], d, k, m)}</td>`).join("")}</tr>`).join("")}
@@ -546,8 +579,11 @@ views.analytics = async (root) => {
   <section class="grid4" style="margin-top:26px">
     ${[["TL_km", "Network length (km)", 0], ["AD_stretch", "Access stretch, lower is better", 3], ["FT_length", "Fault tolerance", 2], ["resilience_index", "Flood resilience index", 3]].map(([k, l]) => `<div class="figure"><h3>${l}</h3><div id="bar-${k}"></div></div>`).join("")}
   </section>
-  <h2>Held-out confirmation</h2>
-  <p class="small muted" style="max-width:80ch">The sensitivity study (seeds 0–2) showed that the number of flow patterns per step, k, drives resilience. We then fixed one change in advance, k = 8, and evaluated it on seeds 10–19, which were never used for tuning, together with default HARP and Tero 2010 on the same seeds.</p>
+  <h2>Cross-city evidence</h2>
+  <p class="small muted" style="max-width:80ch">Paired Wilcoxon tests pooled over every city × seed pair. HARP's defaults and the k = 8 variant were fixed before any Indian data was used (they come from the project's earlier Nanjing calibration), so all five cities are out-of-sample for them.</p>
+  <div class="table-scroll" id="pooled"></div>
+  <h2>Transfer test: HARP with k = 8</h2>
+  <p class="small muted" style="max-width:80ch">Averaging over more flow patterns per step (k) raised connectivity in the earlier calibration city. Here the same pre-registered change is evaluated on ${cityName()} with the main seeds, next to default HARP (k = 4) and Tero 2010.</p>
   <div class="table-scroll" id="heldout"></div>
   <h2>Service as the water rises</h2>
   <div class="figure chart-host"><div id="ch-flood"></div><div class="cap">Static networks under the connected-bathtub flood model: share of metro demand still connected to at least one hospital, relative to the full road graph at the same water level.</div></div>
@@ -562,16 +598,20 @@ views.analytics = async (root) => {
   <p class="small muted">Paired Wilcoxon signed-rank tests over seeds; mean difference is second method minus first; r is the matched-pairs rank-biserial effect size.</p>
   <div class="table-scroll"><table><tr><th>Comparison</th><th>Metric</th><th>n</th><th>Mean diff</th><th>r</th><th>p</th></tr>
   ${testRow("HARP vs Tero 2010", t.harp_vs_tero)}${testRow("HARP vs original", t.harp_vs_original)}
-  ${testRow("HARP k = 8 vs Tero 2010 (held-out seeds)", t.harp_k8_vs_tero_heldout)}${testRow("HARP k = 8 vs HARP (held-out seeds)", t.harp_k8_vs_harp_heldout)}
+  ${testRow("HARP k = 8 vs Tero 2010", t.harp_k8_vs_tero)}${testRow("HARP k = 8 vs HARP", t.harp_k8_vs_harp)}
   ${["dynamic_auc_harp_full_vs_tero", "dynamic_auc_harp_k8_vs_tero"].filter((k) => t[k]).map((k) => `<tr><td>${k.includes("k8") ? "HARP k = 8" : "HARP"} vs Tero 2010 (rising flood)</td><td>Mean service</td><td>${t[k].n}</td><td>${fmt(t[k].mean_diff, 3)}</td><td>–</td><td>${t[k].p != null ? t[k].p.toFixed(3) : "n/a"}</td></tr>`).join("")}
   </table></div>
-  <p class="btn-row" style="margin-top:20px"><a class="btn ghost" href="/api/export/summary.json">Download summary JSON</a><a class="btn ghost" href="/api/export/runs.csv">Download all runs as CSV</a></p>`;
+  <p class="btn-row" style="margin-top:20px"><a class="btn ghost" href="${cq("/api/export/summary.json")}">Download summary JSON</a><a class="btn ghost" href="${cq("/api/export/runs.csv")}">Download all runs as CSV</a></p>`;
   for (const k of ["TL_km", "AD_stretch", "FT_length", "resilience_index"]) {
     barChart($("#bar-" + k, root), { rows: order.map((m) => ({ label: LABEL[m], value: s.main[m][k].mean, err: s.main[m][k].ci95, muted: !["harp", "tero", "original"].includes(m), m })), highlight: (r) => r.m === "harp", fmtV: (v) => fmt(v, k === "TL_km" ? 0 : 2) });
   }
-  const ho = s.heldout || {};
+  const ho = { tero: s.main.tero, harp: s.main.harp, harp_k8: (s.transfer || {}).harp_k8 };
+  if (!S.overview) S.overview = await api("/api/overview").catch(() => null);
+  const ov = S.overview, pt = ov && ov.tests;
+  const pRow = (name, obj) => obj ? cols.filter(([k]) => obj[k] && obj[k].p !== undefined && obj[k].mean_diff != null).map(([k, l]) => { const o = obj[k]; return `<tr><td>${name}</td><td>${l}</td><td>${o.n}</td><td>${fmt(o.mean_diff, 3)}</td><td>${o.wins}/${o.losses}</td><td>${o.p != null ? (o.p < 0.001 ? o.p.toExponential(1) : o.p.toFixed(3)) : "n/a"}</td></tr>`; }).join("") : "";
+  $("#pooled", root).innerHTML = pt ? `<table><tr><th>Comparison (${Object.keys(ov.cities).length} cities)</th><th>Metric</th><th>pairs</th><th>Mean diff</th><th>wins/losses</th><th>p</th></tr>${pRow("HARP vs Tero 2010", pt.harp_vs_tero)}${pRow("HARP k = 8 vs Tero 2010", pt.harp_k8_vs_tero)}${pRow("HARP k = 8 vs HARP", pt.harp_k8_vs_harp)}${Object.entries(pt.dynamic_auc || {}).map(([k, o]) => `<tr><td>${k.includes("k8") ? "HARP k = 8" : "HARP"} vs Tero 2010 (rising flood)</td><td>Mean service</td><td>${o.n}</td><td>${fmt(o.mean_diff, 3)}</td><td>${o.wins}/${o.losses}</td><td>${o.p != null ? (o.p < 0.001 ? o.p.toExponential(1) : o.p.toFixed(3)) : "n/a"}</td></tr>`).join("")}</table>` : `<p class="muted">No cross-city summary yet.</p>`;
   const hoNames = { tero: "Tero 2010", harp: "HARP (default, k = 4)", harp_k8: "HARP k = 8" };
-  $("#heldout", root).innerHTML = Object.keys(ho).length ? `<table><tr><th>Method (seeds 10–19)</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr>${Object.keys(hoNames).filter((k) => ho[k]).map((k) => `<tr class="${k === "harp_k8" ? "hl" : ""}"><td>${hoNames[k]}</td>${cols.map(([c, , d]) => `<td>${fmt(ho[k][c].mean, d)}<span class="muted"> ±${fmt(ho[k][c].ci95, d)}</span></td>`).join("")}</tr>`).join("")}</table>` : `<p class="muted">Held-out runs not found. Run the experiment pipeline with the heldout group.</p>`;
+  $("#heldout", root).innerHTML = Object.keys(ho).length ? `<table><tr><th>Method (main seeds)</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr>${Object.keys(hoNames).filter((k) => ho[k]).map((k) => `<tr class="${k === "harp_k8" ? "hl" : ""}"><td>${hoNames[k]}</td>${cols.map(([c, , d]) => `<td>${fmt(ho[k][c].mean, d)}<span class="muted"> ±${fmt(ho[k][c].ci95, d)}</span></td>`).join("")}</tr>`).join("")}</table>` : `<p class="muted">Transfer runs not found. Run <code>python -m physaroute.pipeline experiments transfer</code>.</p>`;
   const fc = s.flood_curves;
   lineChart($("#ch-flood", root), { series: order.filter((m) => fc[m]).map((m) => ({ x: fc[m].levels, y: fc[m].mean, band: m === "harp" || m === "tero" ? fc[m].std : null, color: COLOR[m], label: LABEL[m], width: m === "harp" ? 2.6 : 1.4 })), xLabel: "water level (m)", yLabel: "demand served", yMin: Math.max(0, Math.floor(Math.min(...order.filter((m) => fc[m]).flatMap((m) => fc[m].mean)) * 20) / 20 - 0.05), yMax: 1, height: 300, yFmt: (v) => (100 * v).toFixed(0) + "%" });
   const dyn = s.dynamic || {};
@@ -611,6 +651,7 @@ views.experiments = async (root) => {
   <section class="workbench">
     <div>
       <h2 style="margin-top:0">Run history</h2>
+      <p class="small muted">Runs stored for <b class="city-name"></b>. Switch city in the sidebar to see the others.</p>
       <div class="field" style="max-width:320px"><label for="hf">Filter by method</label><select id="hf"><option value="">all methods</option></select></div>
       <div class="table-scroll" id="hist"><p class="muted">Loading run history…</p></div>
     </div>
@@ -625,8 +666,8 @@ views.experiments = async (root) => {
       </div>
       <div class="panel"><h3>Batches in this server session</h3><div id="jobs" class="small muted">None yet.</div></div>
       <div class="panel"><h3>Export</h3>
-        <p class="btn-row"><a class="btn ghost" href="/api/export/runs.csv">All runs (CSV)</a><a class="btn ghost" href="/api/export/summary.json">Summary (JSON)</a></p>
-        <p class="btn-row"><a class="btn ghost" href="/api/export/network.geojson?source=harp">HARP network (GeoJSON)</a><a class="btn ghost" href="/api/export/network.geojson?source=steiner">Steiner tree (GeoJSON)</a></p>
+        <p class="btn-row"><a class="btn ghost" href="${cq("/api/export/runs.csv")}">All runs (CSV)</a><a class="btn ghost" href="${cq("/api/export/summary.json")}">Summary (JSON)</a></p>
+        <p class="btn-row"><a class="btn ghost" href="${cq("/api/export/network.geojson?source=harp")}">HARP network (GeoJSON)</a><a class="btn ghost" href="${cq("/api/export/network.geojson?source=steiner")}">Steiner tree (GeoJSON)</a></p>
       </div>
     </aside>
   </section>`;
@@ -634,7 +675,7 @@ views.experiments = async (root) => {
   const draw = () => {
     const f = $("#hf", root).value;
     const rows = runs.filter((r) => !f || r.method === f);
-    $("#hist", root).innerHTML = `<table><tr><th>Created</th><th>Kind</th><th>Method</th><th>Seed</th><th>Overrides</th><th>Length km</th><th>Access stretch</th><th>Fault tol.</th><th>Resilience</th><th>Dyn. service</th><th></th></tr>${rows.slice(0, 400).map((r) => `<tr><td>${(r.created || "").replace("T", " ")}</td><td>${r.kind}</td><td>${r.label}</td><td>${r.seed}</td><td>${Object.keys(r.overrides || {}).length ? JSON.stringify(r.overrides) : "defaults"}</td><td>${fmt(r.TL_km, 1)}</td><td>${fmt(r.AD_stretch, 3)}</td><td>${fmt(r.FT_length, 3)}</td><td>${fmt(r.resilience_index, 3)}</td><td>${r.service_auc != null ? (100 * r.service_auc).toFixed(1) + "%" : "–"}</td><td><a href="/api/experiments/${r.file}" download>JSON</a></td></tr>`).join("")}</table>`;
+    $("#hist", root).innerHTML = `<table><tr><th>Created</th><th>Kind</th><th>Method</th><th>Seed</th><th>Overrides</th><th>Length km</th><th>Access stretch</th><th>Fault tol.</th><th>Resilience</th><th>Dyn. service</th><th></th></tr>${rows.slice(0, 400).map((r) => `<tr><td>${(r.created || "").replace("T", " ")}</td><td>${r.kind}</td><td>${r.label}</td><td>${r.seed}</td><td>${Object.keys(r.overrides || {}).length ? JSON.stringify(r.overrides) : "defaults"}</td><td>${fmt(r.TL_km, 1)}</td><td>${fmt(r.AD_stretch, 3)}</td><td>${fmt(r.FT_length, 3)}</td><td>${fmt(r.resilience_index, 3)}</td><td>${r.service_auc != null ? (100 * r.service_auc).toFixed(1) + "%" : "–"}</td><td><a href="${cq("/api/experiments/" + r.file)}" download>JSON</a></td></tr>`).join("")}</table>`;
   };
   const load = async () => {
     const d = await api("/api/experiments");
@@ -667,6 +708,43 @@ views.experiments = async (root) => {
   return () => clearTimeout(timer);
 };
 
+function fillCityNames() {
+  document.querySelectorAll(".city-name").forEach((el) => (el.textContent = cityName()));
+  const sub = $(".brand-sub");
+  if (sub) sub.textContent = `Slime-mould networks for flood-resilient hospital access in ${cityName()}`;
+  document.title = `PhysaRoute · ${cityName()} · Flood-resilient hospital access networks grown by Physarum`;
+}
+
+async function setCity(id, rerender = true) {
+  if (!S.cities.some((c) => c.id === id && c.available)) return;
+  if (id === S.city && S.net) return;
+  S.city = id;
+  try { localStorage.setItem("physaroute.city", id); } catch (e) {}
+  const u = new URL(location.href);
+  u.searchParams.set("city", id);
+  history.replaceState(null, "", u);
+  Object.assign(S, { net: null, service: null, summary: null, status: null, results: {} });
+  const sel = $("#city-select");
+  if (sel) sel.value = id;
+  railStatus();
+  if (rerender) await route();
+}
+
+async function initCities() {
+  const d = await api("/api/cities");
+  S.cities = d.cities;
+  const avail = d.cities.filter((c) => c.available);
+  let saved = null;
+  try { saved = localStorage.getItem("physaroute.city"); } catch (e) {}
+  const want = new URL(location.href).searchParams.get("city") || saved || d.default;
+  S.city = (avail.find((c) => c.id === want) || avail.find((c) => c.id === d.default) || avail[0] || {}).id || null;
+  const sel = $("#city-select");
+  sel.innerHTML = d.cities.map((c) => `<option value="${c.id}" ${c.available ? "" : "disabled"}>${c.name}${c.available ? "" : " (data not built)"}</option>`).join("");
+  sel.value = S.city;
+  sel.disabled = false;
+  sel.addEventListener("change", () => setCity(sel.value));
+}
+
 async function route() {
   const name = (location.hash || "#overview").slice(1);
   const fn = views[name] || views.overview;
@@ -675,7 +753,8 @@ async function route() {
   showTip(null);
   view.innerHTML = "";
   scrollTo(0, 0);
-  try { cleanup = (await fn(view)) || null; }
+  if (!S.city) { view.innerHTML = `<div class="notice error"><b>No city data has been built yet.</b> Run <code>python -m physaroute.pipeline data</code>.</div>`; return; }
+  try { cleanup = (await fn(view)) || null; await ensureBase(); fillCityNames(); }
   catch (e) { view.innerHTML = `<div class="notice error"><b>This page could not load.</b> ${e.message}. Check that the server is running with <code>python -m physaroute.pipeline serve</code>.</div>`; }
   view.focus({ preventScroll: true });
 }
@@ -683,12 +762,14 @@ async function route() {
 async function railStatus() {
   try {
     const st = (S.status = await api("/api/status"));
-    $("#rail-status").innerHTML = `<b>Server online</b><br>${st.nodes.toLocaleString()} road junctions<br>${st.edges.toLocaleString()} road links<br>${st.demand} metro stations<br>${st.hospitals} hospitals<br>${st.runs} stored runs`;
+    $("#rail-status").innerHTML = `<b>Server online</b> · ${cityName()}<br>${st.nodes.toLocaleString()} road junctions<br>${st.edges.toLocaleString()} road links<br>${st.demand} metro stations<br>${st.hospitals} hospitals<br>${st.runs} stored runs`;
   } catch (e) {
     $("#rail-status").textContent = "Server unreachable. Start it with python -m physaroute.pipeline serve.";
   }
 }
 
 addEventListener("hashchange", route);
-railStatus();
-route();
+initCities().then(() => { railStatus(); route(); }).catch((e) => {
+  $("#rail-status").textContent = "Server unreachable. Start it with python -m physaroute.pipeline serve.";
+  view.innerHTML = `<div class="notice error"><b>This page could not load.</b> ${e.message}</div>`;
+});

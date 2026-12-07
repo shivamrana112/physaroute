@@ -1,113 +1,112 @@
-# Generated results tables
+# Cross-city results
 
-Built from 166 stored runs. Values are mean ± 95% t-interval over seeds.
+Built from 309 stored runs in 5 cities. Values are means over seeds; per-city intervals are in each city's own report.
 
-## Main comparison
+## Delhi
 
-| Method | n | TL_km | AD_stretch | MD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity | runtime_s |
-|---|---|---|---|---|---|---|---|---|---|
-| Original SlimeMould (lattice CA) | 5 | 358.0 ± 7.2 | 1.304 ± 0.034 | 1.427 ± 0.029 | 0.439 ± 0.051 | 0.160 ± 0.010 | 0.982 ± 0.002 | 1.000 ± 0.000 | 1416.4 ± 23.5 |
-| Tero 2010 Physarum solver | 10 | 323.3 ± 10.1 | 1.173 ± 0.038 | 1.173 ± 0.015 | 0.705 ± 0.021 | 0.171 ± 0.007 | 0.920 ± 0.022 | 0.839 ± 0.024 | 12.4 ± 0.3 |
-| HARP (proposed) | 10 | 305.9 ± 4.2 | 1.088 ± 0.009 | 1.253 ± 0.014 | 0.490 ± 0.035 | 0.156 ± 0.001 | 0.978 ± 0.007 | 0.986 ± 0.007 | 15.4 ± 0.2 |
-| Steiner tree (Mehlhorn) | 1 | 274.3 ± 0.0 | 1.105 ± 0.000 | 1.496 ± 0.000 | 0.000 ± 0.000 | 0.167 ± 0.000 | 0.983 ± 0.000 | 1.000 ± 0.000 | 0.1 ± 0.0 |
-| Hazard-weighted Steiner | 1 | 275.0 ± 0.0 | 1.102 ± 0.000 | 1.504 ± 0.000 | 0.000 ± 0.000 | 0.161 ± 0.000 | 0.988 ± 0.000 | 1.000 ± 0.000 | 0.1 ± 0.0 |
-| Steiner + bridge augmentation | 1 | 515.3 ± 0.0 | 1.053 ± 0.000 | 1.362 ± 0.000 | 0.982 ± 0.000 | 0.162 ± 0.000 | 0.992 ± 0.000 | 1.000 ± 0.000 | 2.2 ± 0.0 |
-| All-pairs Dijkstra union | 1 | 1538.5 ± 0.0 | 1.000 ± 0.000 | 1.000 ± 0.000 | 0.990 ± 0.000 | 0.182 ± 0.000 | 1.000 ± 0.000 | 1.000 ± 0.000 | 0.4 ± 0.0 |
-| Dijkstra nearest-hospital forest | 1 | 164.3 ± 0.0 | 1.000 ± 0.000 | 0.196 ± 0.000 | 0.000 ± 0.000 | 0.213 ± 0.000 | 0.941 ± 0.000 | 0.015 ± 0.000 | 0.1 ± 0.0 |
-| Terminal MST (metric closure) | 1 | 274.3 ± 0.0 | 1.105 ± 0.000 | 1.496 ± 0.000 | 0.000 ± 0.000 | 0.167 ± 0.000 | 0.983 ± 0.000 | 1.000 ± 0.000 | 0.1 ± 0.0 |
+| Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
+|---|---|---|---|---|---|---|
+| Original SlimeMould (lattice CA) | 424 | 1.204 | 0.266 | 0.244 | 0.973 | 1.000 |
+| Tero 2010 Physarum solver | 364 | 1.109 | 0.723 | 0.261 | 0.839 | 0.732 |
+| HARP (proposed) | 355 | 1.071 | 0.522 | 0.256 | 0.907 | 0.887 |
+| HARP, k = 8 | 357 | 1.080 | 0.479 | 0.256 | 0.953 | 0.961 |
+| Steiner tree (Mehlhorn) | 333 | 1.136 | 0.000 | 0.260 | 0.968 | 1.000 |
+| Hazard-weighted Steiner | 338 | 1.112 | 0.000 | 0.240 | 0.979 | 1.000 |
+| Steiner + bridge augmentation | 598 | 1.053 | 0.991 | 0.253 | 0.982 | 1.000 |
+| Terminal MST (metric closure) | 333 | 1.136 | 0.000 | 0.260 | 0.968 | 1.000 |
+| Dijkstra nearest-hospital forest | 240 | 1.000 | 0.000 | 0.278 | 0.955 | 0.013 |
+| All-pairs Dijkstra union | 1332 | 1.000 | 0.988 | 0.276 | 0.997 | 1.000 |
 
-## Dynamic rising flood
+## Mumbai
 
-| Strategy | n | mean service | worst service | thick-tube service | mean km during flood | mean recovery iters | unrecovered stages |
-|---|---|---|---|---|---|---|---|
-| tero | 5 | 0.938 ± 0.009 | 0.876 ± 0.018 | 0.742 ± 0.022 | 287.8 ± 8.1 | 1.6 | 0/25 |
-| harp_k8 | 5 | 0.995 ± 0.001 | 0.975 ± 0.007 | 0.739 ± 0.014 | 270.8 ± 0.7 | 10.2 | 0/25 |
-| harp_full | 5 | 0.986 ± 0.004 | 0.951 ± 0.007 | 0.738 ± 0.010 | 267.0 ± 6.1 | 11.2 | 0/25 |
-| no_hazard | 5 | 0.987 ± 0.003 | 0.953 ± 0.007 | 0.742 ± 0.011 | 267.3 ± 5.4 | 8.0 | 0/25 |
-| no_demand | 5 | 0.995 ± 0.001 | 0.969 ± 0.013 | 0.819 ± 0.014 | 288.9 ± 6.2 | 1.6 | 0/25 |
-| no_multisource | 5 | 0.920 ± 0.015 | 0.849 ± 0.040 | 0.688 ± 0.021 | 257.9 ± 3.9 | 1.0 | 0/25 |
-| no_boost | 5 | 0.984 ± 0.004 | 0.922 ± 0.024 | 0.748 ± 0.010 | 265.7 ± 6.4 | 10.9 | 0/25 |
-| cold_restart | 5 | 0.997 ± 0.000 | 0.971 ± 0.009 | 0.679 ± 0.008 | 1223.9 ± 0.8 | 0.0 | 0/25 |
-| steiner | 1 | 0.990 ± 0.000 | 0.971 ± 0.000 | 0.990 ± 0.000 | 236.4 ± 0.0 |  | static |
-| steiner_hazard | 1 | 0.996 ± 0.000 | 0.980 ± 0.000 | 0.996 ± 0.000 | 238.5 ± 0.0 |  | static |
-| steiner_aug | 1 | 0.996 ± 0.000 | 0.980 ± 0.000 | 0.996 ± 0.000 | 446.9 ± 0.0 |  | static |
-| sp_union | 1 | 1.000 ± 0.000 | 1.000 ± 0.000 | 1.000 ± 0.000 | 1309.9 ± 0.0 |  | static |
-| steiner_resolve | 1 | 0.996 ± 0.000 | 0.980 ± 0.000 | 0.996 ± 0.000 | 238.8 ± 0.0 |  | static |
+| Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
+|---|---|---|---|---|---|---|
+| Tero 2010 Physarum solver | 288 | 1.220 | 0.759 | 0.299 | 0.904 | 0.815 |
+| HARP (proposed) | 282 | 1.182 | 0.379 | 0.209 | 0.974 | 0.983 |
+| HARP, k = 8 | 280 | 1.165 | 0.364 | 0.206 | 0.987 | 0.999 |
+| Steiner tree (Mehlhorn) | 249 | 1.111 | 0.000 | 0.282 | 0.953 | 1.000 |
+| Hazard-weighted Steiner | 258 | 1.124 | 0.000 | 0.215 | 0.985 | 1.000 |
+| Steiner + bridge augmentation | 424 | 1.066 | 0.996 | 0.326 | 0.976 | 1.000 |
+| Terminal MST (metric closure) | 249 | 1.111 | 0.000 | 0.282 | 0.953 | 1.000 |
+| Dijkstra nearest-hospital forest | 107 | 1.000 | 0.000 | 0.240 | 0.904 | 0.010 |
+| All-pairs Dijkstra union | 903 | 1.000 | 0.989 | 0.299 | 1.000 | 1.000 |
 
-## Ablation (static)
+## Bengaluru
 
-| Variant | TL_km | AD_stretch | MD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
-|---|---|---|---|---|---|---|---|
-| harp_full | 308.1 ± 6.0 | 1.089 ± 0.020 | 1.250 ± 0.023 | 0.524 ± 0.046 | 0.155 ± 0.000 | 0.976 ± 0.016 | 0.982 ± 0.016 |
-| no_hazard | 308.0 ± 9.1 | 1.081 ± 0.031 | 1.242 ± 0.018 | 0.525 ± 0.060 | 0.164 ± 0.007 | 0.974 ± 0.013 | 0.982 ± 0.016 |
-| no_demand | 327.6 ± 7.8 | 1.109 ± 0.039 | 1.196 ± 0.012 | 0.671 ± 0.045 | 0.163 ± 0.010 | 0.982 ± 0.011 | 0.991 ± 0.012 |
-| no_multisource | 299.8 ± 5.5 | 1.061 ± 0.041 | 1.316 ± 0.023 | 0.435 ± 0.048 | 0.153 ± 0.008 | 0.908 ± 0.055 | 0.898 ± 0.062 |
+| Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
+|---|---|---|---|---|---|---|
+| Tero 2010 Physarum solver | 349 | 1.062 | 0.630 | 0.113 | 0.894 | 0.766 |
+| HARP (proposed) | 343 | 1.051 | 0.247 | 0.111 | 0.986 | 0.985 |
+| HARP, k = 8 | 340 | 1.054 | 0.179 | 0.113 | 0.996 | 0.996 |
+| Steiner tree (Mehlhorn) | 320 | 1.041 | 0.000 | 0.114 | 0.994 | 1.000 |
+| Hazard-weighted Steiner | 318 | 1.038 | 0.000 | 0.113 | 0.996 | 1.000 |
+| Steiner + bridge augmentation | 609 | 1.023 | 0.954 | 0.120 | 0.998 | 1.000 |
+| Terminal MST (metric closure) | 320 | 1.041 | 0.000 | 0.114 | 0.994 | 1.000 |
+| Dijkstra nearest-hospital forest | 94 | 1.000 | 0.000 | 0.237 | 0.980 | 0.006 |
+| All-pairs Dijkstra union | 1097 | 1.000 | 0.965 | 0.160 | 1.000 | 1.000 |
 
-## Sensitivity (HARP, 3 seeds)
+## Hyderabad
 
-| Parameter | Value | TL_km | AD_stretch | MD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
-|---|---|---|---|---|---|---|---|---|
-| alpha_hazard | 0.0 | 308.2 ± 25.0 | 1.075 ± 0.073 | 1.237 ± 0.017 | 0.533 ± 0.164 | 0.167 ± 0.006 | 0.974 ± 0.033 | 0.981 ± 0.043 |
-| alpha_hazard | 1.0 | 308.2 ± 18.9 | 1.085 ± 0.044 | 1.231 ± 0.005 | 0.534 ± 0.142 | 0.158 ± 0.005 | 0.975 ± 0.037 | 0.981 ± 0.043 |
-| alpha_hazard | 3.0 | 307.6 ± 16.9 | 1.090 ± 0.044 | 1.244 ± 0.058 | 0.528 ± 0.125 | 0.155 ± 0.001 | 0.976 ± 0.043 | 0.981 ± 0.043 |
-| alpha_hazard | 6.0 | 306.5 ± 18.9 | 1.093 ± 0.046 | 1.254 ± 0.051 | 0.504 ± 0.116 | 0.152 ± 0.017 | 0.973 ± 0.044 | 0.977 ± 0.049 |
-| alpha_hazard | 10.0 | 306.4 ± 19.5 | 1.096 ± 0.051 | 1.258 ± 0.073 | 0.489 ± 0.163 | 0.152 ± 0.017 | 0.973 ± 0.044 | 0.977 ± 0.049 |
-| I0 | 0.5 | 275.5 ± 4.3 | 1.105 ± 0.106 | 1.482 ± 0.082 | 0.000 ± 0.000 | 0.156 ± 0.027 | 0.953 ± 0.047 | 0.940 ± 0.032 |
-| I0 | 1.0 | 282.1 ± 11.3 | 1.123 ± 0.135 | 1.390 ± 0.136 | 0.152 ± 0.244 | 0.159 ± 0.026 | 0.964 ± 0.035 | 0.970 ± 0.043 |
-| I0 | 2.0 | 307.6 ± 16.9 | 1.090 ± 0.044 | 1.244 ± 0.058 | 0.528 ± 0.125 | 0.155 ± 0.001 | 0.976 ± 0.043 | 0.981 ± 0.043 |
-| I0 | 4.0 | 361.8 ± 45.4 | 1.037 ± 0.042 | 1.187 ± 0.021 | 0.737 ± 0.193 | 0.170 ± 0.018 | 0.977 ± 0.040 | 0.981 ± 0.043 |
-| mu | 1.2 | 459.0 ± 49.0 | 1.045 ± 0.052 | 1.107 ± 0.027 | 0.781 ± 0.060 | 0.144 ± 0.038 | 0.990 ± 0.021 | 0.992 ± 0.016 |
-| mu | 1.5 | 337.7 ± 12.3 | 1.055 ± 0.043 | 1.179 ± 0.052 | 0.652 ± 0.118 | 0.162 ± 0.018 | 0.976 ± 0.038 | 0.981 ± 0.043 |
-| mu | 1.8 | 307.6 ± 16.9 | 1.090 ± 0.044 | 1.244 ± 0.058 | 0.528 ± 0.125 | 0.155 ± 0.001 | 0.976 ± 0.043 | 0.981 ± 0.043 |
-| mu | 2.2 | 291.7 ± 6.7 | 1.100 ± 0.066 | 1.337 ± 0.094 | 0.367 ± 0.156 | 0.158 ± 0.020 | 0.969 ± 0.038 | 0.973 ± 0.043 |
-| k_sources | 1 | 298.6 ± 12.5 | 1.047 ± 0.094 | 1.316 ± 0.044 | 0.439 ± 0.135 | 0.155 ± 0.009 | 0.912 ± 0.108 | 0.904 ± 0.135 |
-| k_sources | 2 | 295.4 ± 12.0 | 1.090 ± 0.068 | 1.264 ± 0.027 | 0.436 ± 0.120 | 0.156 ± 0.018 | 0.946 ± 0.018 | 0.947 ± 0.016 |
-| k_sources | 4 | 307.6 ± 16.9 | 1.090 ± 0.044 | 1.244 ± 0.058 | 0.528 ± 0.125 | 0.155 ± 0.001 | 0.976 ± 0.043 | 0.981 ± 0.043 |
-| k_sources | 8 | 304.1 ± 7.5 | 1.082 ± 0.008 | 1.280 ± 0.081 | 0.455 ± 0.209 | 0.153 ± 0.010 | 0.987 ± 0.023 | 0.996 ± 0.016 |
+| Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
+|---|---|---|---|---|---|---|
+| Tero 2010 Physarum solver | 226 | 1.117 | 0.740 | 0.338 | 0.976 | 0.908 |
+| HARP (proposed) | 207 | 1.051 | 0.376 | 0.302 | 0.998 | 1.000 |
+| HARP, k = 8 | 204 | 1.042 | 0.332 | 0.299 | 0.998 | 1.000 |
+| Steiner tree (Mehlhorn) | 186 | 1.023 | 0.000 | 0.347 | 0.998 | 1.000 |
+| Hazard-weighted Steiner | 194 | 1.030 | 0.000 | 0.298 | 0.996 | 1.000 |
+| Steiner + bridge augmentation | 357 | 1.020 | 0.992 | 0.298 | 0.999 | 1.000 |
+| Terminal MST (metric closure) | 186 | 1.023 | 0.000 | 0.347 | 0.998 | 1.000 |
+| Dijkstra nearest-hospital forest | 63 | 1.000 | 0.000 | 0.414 | 0.967 | 0.010 |
+| All-pairs Dijkstra union | 738 | 1.000 | 0.991 | 0.310 | 1.000 | 1.000 |
 
-## Paired Wilcoxon tests
+## Chennai
 
-| Comparison | Metric | n | Mean diff (2nd − 1st) | rank-biserial r | p |
+| Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
+|---|---|---|---|---|---|---|
+| Original SlimeMould (lattice CA) | 206 | 1.093 | 0.309 | 0.207 | 0.988 | 1.000 |
+| Tero 2010 Physarum solver | 202 | 1.046 | 0.769 | 0.274 | 0.929 | 0.865 |
+| HARP (proposed) | 185 | 1.065 | 0.399 | 0.199 | 0.996 | 0.996 |
+| HARP, k = 8 | 186 | 1.041 | 0.425 | 0.201 | 0.998 | 1.000 |
+| Steiner tree (Mehlhorn) | 167 | 1.047 | 0.000 | 0.229 | 0.993 | 1.000 |
+| Hazard-weighted Steiner | 170 | 1.044 | 0.000 | 0.201 | 0.996 | 1.000 |
+| Steiner + bridge augmentation | 303 | 1.031 | 0.980 | 0.269 | 0.995 | 1.000 |
+| Terminal MST (metric closure) | 167 | 1.047 | 0.000 | 0.229 | 0.993 | 1.000 |
+| Dijkstra nearest-hospital forest | 81 | 1.000 | 0.000 | 0.121 | 0.984 | 0.020 |
+| All-pairs Dijkstra union | 599 | 1.000 | 0.984 | 0.273 | 0.999 | 1.000 |
+
+## Pooled paired tests (city × seed pairs)
+
+| Comparison | Metric | n | Mean diff (2nd − 1st) | wins/losses | p |
 |---|---|---|---|---|---|
-| harp_vs_tero | TL_km | 10 | -17.3848 | -0.93 | 0.005859 |
-| harp_vs_tero | MD_stretch | 10 | 0.0805 | 1.00 | 0.001953 |
-| harp_vs_tero | AD_stretch | 10 | -0.0850 | -0.96 | 0.003906 |
-| harp_vs_tero | FT_length | 10 | -0.2151 | -1.00 | 0.001953 |
-| harp_vs_tero | hazard_exposure | 10 | -0.0156 | -1.00 | 0.001953 |
-| harp_vs_tero | resilience_index | 10 | 0.0586 | 1.00 | 0.001953 |
-| harp_vs_tero | terminal_connectivity | 10 | 0.1474 | 1.00 | 0.001953 |
-| harp_vs_tero | demand_served | 10 | 0.0513 | 1.00 | 0.001953 |
-| harp_vs_tero | runtime_s | 10 | 2.9994 | 1.00 | 0.001953 |
-| harp_vs_tero | edges | 10 | -54.1000 | -1.00 | 0.001953 |
-| harp_vs_original | TL_km | 5 | -49.9491 | -1.00 | 0.0625 |
-| harp_vs_original | MD_stretch | 5 | -0.1775 | -1.00 | 0.0625 |
-| harp_vs_original | AD_stretch | 5 | -0.2150 | -1.00 | 0.0625 |
-| harp_vs_original | FT_length | 5 | 0.0850 | 1.00 | 0.0625 |
-| harp_vs_original | hazard_exposure | 5 | -0.0048 | -0.60 | 0.3125 |
-| harp_vs_original | resilience_index | 5 | -0.0064 | -0.60 | 0.3125 |
-| harp_vs_original | terminal_connectivity | 5 | -0.0182 | -1.00 | 0.125 |
-| harp_vs_original | demand_served | 5 | -0.0139 | -1.00 | 0.125 |
-| harp_vs_original | runtime_s | 5 | -1401.0125 | -1.00 | 0.0625 |
-| harp_vs_original | edges | 5 | -78.8000 | -1.00 | 0.0625 |
-| harp_k8_vs_tero_heldout | TL_km | 10 | -7.4815 | -0.60 | 0.1055 |
-| harp_k8_vs_tero_heldout | MD_stretch | 10 | 0.0556 | 1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | AD_stretch | 10 | -0.0822 | -0.96 | 0.003906 |
-| harp_k8_vs_tero_heldout | FT_length | 10 | -0.2026 | -1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | hazard_exposure | 10 | 0.0019 | 0.05 | 0.9219 |
-| harp_k8_vs_tero_heldout | resilience_index | 10 | 0.0902 | 1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | terminal_connectivity | 10 | 0.1776 | 1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | demand_served | 10 | 0.0774 | 1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | runtime_s | 10 | 11.0088 | 1.00 | 0.001953 |
-| harp_k8_vs_tero_heldout | edges | 10 | -21.2000 | -0.64 | 0.08398 |
-| harp_k8_vs_harp_heldout | TL_km | 10 | 1.8936 | 0.24 | 0.5566 |
-| harp_k8_vs_harp_heldout | MD_stretch | 10 | -0.0107 | -0.53 | 0.1602 |
-| harp_k8_vs_harp_heldout | AD_stretch | 10 | 0.0150 | 0.71 | 0.04883 |
-| harp_k8_vs_harp_heldout | FT_length | 10 | 0.0018 | 0.02 | 1 |
-| harp_k8_vs_harp_heldout | hazard_exposure | 10 | 0.0024 | 0.31 | 0.4316 |
-| harp_k8_vs_harp_heldout | resilience_index | 10 | 0.0173 | 1.00 | 0.001953 |
-| harp_k8_vs_harp_heldout | terminal_connectivity | 10 | 0.0216 | 1.00 | 0.007812 |
-| harp_k8_vs_harp_heldout | demand_served | 10 | 0.0165 | 1.00 | 0.007812 |
-| harp_k8_vs_harp_heldout | runtime_s | 10 | 3.9724 | 1.00 | 0.001953 |
-| harp_k8_vs_harp_heldout | edges | 10 | 3.9000 | 0.35 | 0.377 |
-| dynamic_auc_harp_full_vs_tero | service_auc | 5 | 0.0478 ± 0.0000 |  | 0.0625 |
-| dynamic_auc_harp_k8_vs_tero | service_auc | 5 | 0.0571 ± 0.0000 |  | 0.0625 |
+| harp_vs_tero | TL_km | 50 | -11.5070 | 11/39 | 2e-07 |
+| harp_vs_tero | MD_stretch | 50 | 0.0863 | 50/0 | 1.78e-15 |
+| harp_vs_tero | AD_stretch | 50 | -0.0269 | 14/36 | 0.00912 |
+| harp_vs_tero | FT_length | 50 | -0.3396 | 0/50 | 1.78e-15 |
+| harp_vs_tero | hazard_exposure | 50 | -0.0417 | 5/45 | 8.01e-10 |
+| harp_vs_tero | resilience_index | 50 | 0.0637 | 50/0 | 1.78e-15 |
+| harp_vs_tero | terminal_connectivity | 50 | 0.1530 | 50/0 | 7.53e-10 |
+| harp_vs_tero | demand_served | 50 | 0.0577 | 47/0 | 2.37e-09 |
+| harp_vs_tero | runtime_s | 50 | 0.2705 | 40/10 | 0.000231 |
+| harp_vs_tero | edges | 50 | 10.4200 | 24/26 | 0.385 |
+| harp_k8_vs_tero | TL_km | 50 | -12.4669 | 8/42 | 8.86e-10 |
+| harp_k8_vs_tero | MD_stretch | 50 | 0.0943 | 50/0 | 1.78e-15 |
+| harp_k8_vs_tero | AD_stretch | 50 | -0.0346 | 15/35 | 0.00165 |
+| harp_k8_vs_tero | FT_length | 50 | -0.3686 | 0/50 | 1.78e-15 |
+| harp_k8_vs_tero | hazard_exposure | 50 | -0.0420 | 9/41 | 1.93e-09 |
+| harp_k8_vs_tero | resilience_index | 50 | 0.0782 | 50/0 | 1.78e-15 |
+| harp_k8_vs_tero | terminal_connectivity | 50 | 0.1740 | 50/0 | 7.52e-10 |
+| harp_k8_vs_tero | demand_served | 50 | 0.0737 | 47/0 | 2.37e-09 |
+| harp_k8_vs_tero | runtime_s | 50 | 0.8380 | 46/4 | 1.51e-07 |
+| harp_k8_vs_tero | edges | 50 | 9.4000 | 25/25 | 0.454 |
+| harp_k8_vs_harp | TL_km | 50 | -0.9600 | 23/27 | 0.314 |
+| harp_k8_vs_harp | MD_stretch | 50 | 0.0080 | 28/22 | 0.121 |
+| harp_k8_vs_harp | AD_stretch | 50 | -0.0078 | 17/33 | 0.0555 |
+| harp_k8_vs_harp | FT_length | 50 | -0.0290 | 20/30 | 0.0196 |
+| harp_k8_vs_harp | hazard_exposure | 50 | -0.0003 | 22/28 | 0.723 |
+| harp_k8_vs_harp | resilience_index | 50 | 0.0144 | 32/10 | 9.83e-06 |
+| harp_k8_vs_harp | terminal_connectivity | 50 | 0.0210 | 28/2 | 5.08e-06 |
+| harp_k8_vs_harp | demand_served | 50 | 0.0160 | 27/1 | 4.08e-06 |
+| harp_k8_vs_harp | runtime_s | 50 | 0.5674 | 45/5 | 9.77e-09 |
+| harp_k8_vs_harp | edges | 50 | -1.0200 | 23/26 | 0.647 |
+| harp_full_vs_tero | rising-flood service | 25 | 0.0472 | 25/0 | 5.96e-08 |
+| harp_k8_vs_tero | rising-flood service | 25 | 0.0575 | 25/0 | 5.96e-08 |

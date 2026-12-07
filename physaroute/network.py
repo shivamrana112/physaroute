@@ -30,9 +30,13 @@ class RoadNetwork:
         self.hospital_idx = np.where(self.term_kind == "hospital")[0]
 
     @classmethod
-    def load(cls, path=None):
-        path = path or config.DATA_PROCESSED / "nanjing_network.json"
+    def load(cls, city=None, path=None):
+        path = path or config.processed_path(city)
         return cls(json.loads(path.read_text(encoding="utf-8")))
+
+    @property
+    def city(self):
+        return self.meta.get("city_id")
 
     @cached_property
     def incidence(self):

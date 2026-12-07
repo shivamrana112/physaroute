@@ -181,3 +181,14 @@ math { font-size: 1.1em; }
   .hero .plate-wrap { min-height: 380px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.city-pick { display: flex; flex-direction: column; gap: 6px; }
+.city-pick label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.city-pick select { font: 600 17px/1.2 var(--serif); padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); cursor: pointer; }
+.city-pick select:hover { border-color: var(--ink-3); }
+.event { margin: 26px 0 6px; }
+.event-card { border-left: 4px solid var(--water); background: var(--panel); padding: 14px 18px; border-radius: 0 var(--r-ctl) var(--r-ctl) 0; max-width: 92ch; }
+.event-card .k { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--water); margin-bottom: 4px; }
+.event-card p { margin: 0 0 6px; max-width: none; }
+.city-table tr.clickable { cursor: pointer; }
+.city-table tr.clickable:hover td { background: rgba(47, 121, 174, 0.08); }

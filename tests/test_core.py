@@ -153,17 +153,25 @@ def test_seed_reproducibility(net):
     assert np.array_equal(a, b)
 
 
-real = pytest.mark.skipif(not (config.DATA_PROCESSED / "nanjing_network.json").exists(), reason="processed data missing")
+BUILT = [c for c in config.CITIES if config.processed_path(c).exists()]
+real = pytest.mark.skipif(not BUILT, reason="processed data missing")
 
 
 @real
-def test_real_network_integrity():
-    n = RoadNetwork.load()
+@pytest.mark.parametrize("city", BUILT)
+def test_real_network_integrity(city):
+    n = RoadNetwork.load(city)
+    assert n.city == city
     assert n.m > 500 and n.n > 300
     assert (n.length > 0).all()
-    assert len(n.demand_idx) > 20 and len(n.hospital_idx) > 5
+    assert len(n.demand_idx) > 10 and len(n.hospital_idx) > 5
     assert np.isfinite(n.onset).all()
     assert ((n.hazard >= 0) & (n.hazard <= 1)).all()
+    b = config.CITIES[city]["bbox"]
+    lat = np.array([t["lat"] for t in n.data["terminals"]])
+    lon = np.array([t["lon"] for t in n.data["terminals"]])
+    assert lat.min() >= b["south"] and lat.max() <= b["north"]
+    assert lon.min() >= b["west"] and lon.max() <= b["east"]
     d = terminal_distances(n, np.ones(n.m, bool))
     assert np.isfinite(d).all()
 
@@ -171,12 +179,38 @@ def test_real_network_integrity():
 @real
 def test_original_repository_runs_unmodified():
     from physaroute.models.original import OriginalRun
-    n = RoadNetwork.load()
+    n = RoadNetwork.load(BUILT[0])
     r = OriginalRun(n, seed=0)
     r.step(5)
     assert r.error is None
     assert r.steps == 5
     assert r.pheromone().max() > 0
+
+
+def test_unknown_city_rejected():
+    with pytest.raises(ValueError):
+        config.check_city("tokyo")
+
+
+def test_run_cache_is_per_city():
+    from physaroute.experiments import run_path
+    a = run_path("static", {"city": "delhi", "method": "harp", "seed": 0, "overrides": {}})
+    b = run_path("static", {"city": "mumbai", "method": "harp", "seed": 0, "overrides": {}})
+    assert a.parent != b.parent and a.name != b.name
+
+
+def test_metro_station_lines_from_osm_routes():
+    from physaroute.data.build import Projector, metro_lines, metro_stations
+    routes = {"elements": [{"type": "relation", "id": 1, "tags": {"name": "Blue Line (A → B)", "colour": "#00f"},
+                            "members": [{"type": "node", "lat": 10.0, "lon": 20.0},
+                                        {"type": "way", "geometry": [{"lat": 10.0, "lon": 20.0}, {"lat": 10.01, "lon": 20.0}]}]}]}
+    stations = {"elements": [{"type": "node", "id": 7, "lat": 10.0005, "lon": 20.0, "tags": {"name": "A"}},
+                             {"type": "node", "id": 8, "lat": 10.2, "lon": 20.0, "tags": {"name": "Far"}}]}
+    lines = metro_lines(routes)
+    st = metro_stations(stations, lines, Projector(10.0, 20.0), {"south": 9, "north": 11, "west": 19, "east": 21})
+    by = {s["name"]: s for s in st}
+    assert by["A"]["lines"] == ["Blue Line"]
+    assert by["Far"]["lines"] == []
 
 
 def test_readout_repair_uses_only_existing_tubes(net):
@@ -192,12 +226,17 @@ def test_readout_repair_uses_only_existing_tubes(net):
     assert not m2[[4, 5, 6]].any()
 
 
-@pytest.mark.skipif(not (config.RESULTS / "summary.json").exists(), reason="no results")
-def test_summary_matches_stored_runs():
+SUMMARISED = [c for c in config.CITIES if (config.results_dir(c) / "summary.json").exists()]
+
+
+@pytest.mark.skipif(not SUMMARISED, reason="no results")
+@pytest.mark.parametrize("city", SUMMARISED)
+def test_summary_matches_stored_runs(city):
     from physaroute.report import load_runs
-    summ = json.loads((config.RESULTS / "summary.json").read_text(encoding="utf-8"))
-    runs = [r for r in load_runs() if r.get("kind") == "static" and r["config"]["method"] == "harp"
+    summ = json.loads((config.results_dir(city) / "summary.json").read_text(encoding="utf-8"))
+    runs = [r for r in load_runs(city) if r.get("kind") == "static" and r["config"]["method"] == "harp"
             and r["config"]["overrides"] == {} and r["config"]["seed"] in summ["seeds"]["main"]]
     assert len(runs) == summ["main"]["harp"]["TL_km"]["n"]
     assert np.isclose(np.mean([r["TL_km"] for r in runs]), summ["main"]["harp"]["TL_km"]["mean"])
     assert np.isclose(np.mean([r["resilience_index"] for r in runs]), summ["main"]["harp"]["resilience_index"]["mean"])
+    assert all(r["config"]["city"] == city for r in runs)

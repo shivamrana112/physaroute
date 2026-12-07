@@ -1,0 +1,2 @@
+variant,TL_km,MD_stretch,AD_stretch,FT_length,hazard_exposure,resilience_index,terminal_connectivity,demand_served,runtime_s,edges,dyn_service_auc,dyn_min_served,recovery_mean_iters
+harp_full,351.026 ± 15.541,1.267 ± 0.031,1.053 ± 0.066,0.518 ± 0.063,0.257 ± 0.003,0.896 ± 0.033,0.875 ± 0.066,0.914 ± 0.035,8.591 ± 0.178,1333.000 ± 72.040,0.945 ± 0.005,0.893 ± 0.019,1.92

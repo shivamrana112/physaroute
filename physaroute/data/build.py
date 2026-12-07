@@ -148,43 +148,52 @@ def simplify_geom(geom, max_pts=24):
     return [geom[i] for i in idx]
 
 
-def metro_lines():
-    path = config.ORIGINAL_REPO / "nanjing_edges.geojson"
-    feats = load_json(path)["features"]
+def metro_lines(routes_osm):
     lines = []
-    for f in feats:
-        props = f["properties"]
-        coords = [(c[1], c[0]) for c in f["geometry"]["coordinates"]]
-        lines.append({"ref": props.get("ref"), "color": props.get("stroke"), "coords": coords})
+    for rel in routes_osm["elements"]:
+        if rel.get("type") != "relation":
+            continue
+        tags = rel.get("tags", {})
+        full = tags.get("name:en") or tags.get("name") or ""
+        if "u/c" in full.lower() or tags.get("state") in ("proposed", "construction") or "construction" in tags:
+            continue
+        ref = full.split(" (")[0].split(":")[0].strip() or tags.get("ref")
+        color = tags.get("colour")
+        stops = []
+        for m in rel.get("members", []):
+            if m.get("type") == "way" and m.get("geometry"):
+                coords = [(p["lat"], p["lon"]) for p in m["geometry"] if p]
+                if len(coords) >= 2:
+                    lines.append({"ref": ref, "color": color, "coords": coords, "route": rel["id"]})
+            elif m.get("type") == "node" and "lat" in m:
+                stops.append((m["lat"], m["lon"]))
+        lines.append({"ref": ref, "color": color, "coords": [], "route": rel["id"], "stops": stops,
+                      "name": tags.get("name:en") or tags.get("name")})
     return lines
 
 
-def metro_stations(lines):
-    feats = load_json(config.ORIGINAL_REPO / "nanjing_nodes.geojson")["features"]
-    b = config.BBOX
-    pts = []
-    for f in feats:
-        color = f["properties"].get("marker-color")
-        if not color:
+def metro_stations(stations_osm, lines, proj, bbox, near_m=300):
+    routes = [li for li in lines if not li["coords"]]
+    route_pts = []
+    for r in routes:
+        pts = r["stops"] or [c for li in lines if li["route"] == r["route"] for c in li["coords"]]
+        if pts:
+            a = np.array(pts)
+            x, y = proj(a[:, 0], a[:, 1])
+            route_pts.append((r["ref"], np.c_[x, y]))
+    out = []
+    for el in stations_osm["elements"]:
+        if el.get("type") != "node":
             continue
-        lon, lat = f["geometry"]["coordinates"]
-        if b["south"] <= lat <= b["north"] and b["west"] <= lon <= b["east"]:
-            pts.append((lat, lon, color))
-    proj = Projector((b["south"] + b["north"]) / 2, (b["west"] + b["east"]) / 2)
-    line_pts = []
-    for li in lines:
-        c = np.array(li["coords"])
-        x, y = proj(c[:, 0], c[:, 1])
-        line_pts.append(np.c_[x, y])
-    stations = []
-    for lat, lon, color in pts:
+        lat, lon = el["lat"], el["lon"]
+        if not (bbox["south"] <= lat <= bbox["north"] and bbox["west"] <= lon <= bbox["east"]):
+            continue
+        tags = el.get("tags", {})
         sx, sy = proj(lat, lon)
-        refs = set()
-        for li, lp in zip(lines, line_pts):
-            if np.min(np.hypot(lp[:, 0] - sx, lp[:, 1] - sy)) < 120:
-                refs.add(li["ref"])
-        stations.append({"lat": lat, "lon": lon, "marker": color, "lines": sorted(r for r in refs if r)})
-    return stations
+        refs = {ref for ref, pts in route_pts if ref and np.min(np.hypot(pts[:, 0] - sx, pts[:, 1] - sy)) < near_m}
+        out.append({"lat": lat, "lon": lon, "name": tags.get("name:en") or tags.get("name"),
+                    "osm_id": el["id"], "lines": sorted(refs)})
+    return out
 
 
 def hospitals_from_osm(osm):
@@ -205,10 +214,16 @@ def hospitals_from_osm(osm):
             beds = int(beds)
         except (TypeError, ValueError):
             beds = None
-        out.append({"lat": lat, "lon": lon, "name": name, "name_zh": tags.get("name"),
+        local = tags.get("name")
+        out.append({"lat": lat, "lon": lon, "name": name, "name_local": local if local != name else None,
                     "osm_type": el["type"], "osm_id": el["id"], "beds": beds,
-                    "emergency": tags.get("emergency")})
+                    "emergency": tags.get("emergency"), "operator_type": tags.get("operator:type"),
+                    "healthcare": tags.get("healthcare")})
     return out
+
+
+def major_hospital(h):
+    return (h["osm_type"] != "node" or (h["beds"] or 0) >= 50 or h["emergency"] == "yes")
 
 
 def dedupe(points, proj, radius, prefer=None):
@@ -224,11 +239,17 @@ def dedupe(points, proj, radius, prefer=None):
     return kept
 
 
-def build(write=True):
-    roads = load_json(config.DATA_RAW / "osm_roads.json")
-    hosp_osm = load_json(config.DATA_RAW / "osm_hospitals.json")
-    dem = DEM(load_json(config.DATA_RAW / "srtm90m_grid.json"))
-    b = config.BBOX
+def build(city=None, write=True):
+    city = config.check_city(city)
+    info = config.CITIES[city]
+    raw = config.raw_dir(city)
+    roads = load_json(raw / "osm_roads.json")
+    hosp_osm = load_json(raw / "osm_hospitals.json")
+    routes_osm = load_json(raw / "osm_metro_routes.json")
+    stations_osm = load_json(raw / "osm_metro_stations.json")
+    dem_raw = load_json(raw / "dem_grid.json")
+    dem = DEM(dem_raw)
+    b = info["bbox"]
     lat0, lon0 = (b["south"] + b["north"]) / 2, (b["west"] + b["east"]) / 2
     proj = Projector(lat0, lon0)
 
@@ -238,12 +259,15 @@ def build(write=True):
     keep = largest_component(used, edges.keys())
     edges = {k: v for k, v in edges.items() if k[0] in keep and k[1] in keep}
 
-    lines = metro_lines()
-    stations = dedupe(metro_stations(lines), proj, 250, prefer=lambda s: -len(s["lines"]))
-    hospitals = hospitals_from_osm(hosp_osm)
-    hospitals = [h for h in hospitals if b["south"] <= h["lat"] <= b["north"] and b["west"] <= h["lon"] <= b["east"]]
-    hospitals = dedupe(hospitals, proj, 600,
-                       prefer=lambda h: (h["osm_type"] == "node", -(h["beds"] or 0), h["name"]))
+    lines = metro_lines(routes_osm)
+    stations_all = metro_stations(stations_osm, lines, proj, b)
+    stations = dedupe(stations_all, proj, config.STATION_MERGE_M, prefer=lambda s: (-len(s["lines"]), s["osm_id"]))
+    hospitals_all = [h for h in hospitals_from_osm(hosp_osm)
+                     if b["south"] <= h["lat"] <= b["north"] and b["west"] <= h["lon"] <= b["east"]]
+    hospitals = dedupe([h for h in hospitals_all if major_hospital(h)], proj, config.HOSPITAL_MERGE_M,
+                       prefer=lambda h: (h["osm_type"] == "node", -(h["beds"] or 0), h["emergency"] != "yes", h["name"]))
+    raw_counts.update({"hospital_tags": len(hospitals_all), "major_hospitals": sum(map(major_hospital, hospitals_all)),
+                       "station_nodes": len(stations_all), "metro_routes": sum(1 for li in lines if not li["coords"])})
 
     node_list = sorted(keep)
     coords = np.array([nodes[n] for n in node_list])
@@ -255,7 +279,7 @@ def build(write=True):
         for it in items:
             x, y = proj(it["lat"], it["lon"])
             dist, k = tree.query([x, y])
-            if dist > 1500:
+            if dist > config.SNAP_MAX_M:
                 continue
             terminals.append({**it, "kind": kind, "osm_node": node_list[k], "snap_m": float(dist)})
             protected.add(node_list[k])
@@ -327,10 +351,10 @@ def build(write=True):
         row = {"id": len(term_rows), "node": ni, "kind": t["kind"], "lat": t["lat"], "lon": t["lon"],
                "weight": weight, "snap_m": round(t["snap_m"], 1)}
         if t["kind"] == "hospital":
-            row.update({"name": t["name"], "name_zh": t.get("name_zh"), "osm": f"{t['osm_type']}/{t['osm_id']}",
+            row.update({"name": t["name"], "name_local": t.get("name_local"), "osm": f"{t['osm_type']}/{t['osm_id']}",
                         "beds": t.get("beds"), "emergency": t.get("emergency")})
         else:
-            row.update({"lines": t.get("lines", []), "marker": t.get("marker")})
+            row.update({"name": t.get("name"), "lines": t.get("lines", []), "osm": f"node/{t['osm_id']}"})
         seen[ni] = len(term_rows)
         term_rows.append(row)
     hosp_rows = [t for t in term_rows if t["kind"] == "hospital"]
@@ -344,14 +368,21 @@ def build(write=True):
 
     out = {
         "meta": {
-            "city": "Nanjing, China",
-            "bbox": config.BBOX,
+            "city_id": city,
+            "city": f"{info['name']}, India",
+            "city_name": info["name"],
+            "state": info["state"],
+            "metro_system": info["metro"],
+            "water": info["water"],
+            "event": info["event"],
+            "event_level": info["event_level"],
+            "bbox": b,
             "projection": {"lat0": lat0, "lon0": lon0, "kx": proj.kx, "ky": proj.ky},
             "sources": {
-                "roads": "OpenStreetMap via Overpass API (ODbL)",
-                "hospitals": "OpenStreetMap amenity=hospital via Overpass API (ODbL)",
-                "metro": "MoeBuTa/SlimeMould nanjing_nodes/edges.geojson (OpenStreetMap-derived)",
-                "elevation": "SRTM 90 m via OpenTopoData",
+                "roads": "OpenStreetMap highway=motorway…secondary via Overpass API (ODbL)",
+                "hospitals": "OpenStreetMap amenity=hospital via Overpass API (ODbL); campus polygons, beds ≥ 50 or emergency=yes",
+                "metro": "OpenStreetMap route=subway/light_rail/monorail relations and station nodes via Overpass API (ODbL)",
+                "elevation": dem_raw.get("dataset", "SRTM 90 m via OpenTopoData"),
             },
             "raw_counts": raw_counts,
             "hazard_quantiles": {"w_lo": float(w_lo), "w_hi": float(w_hi)},
@@ -365,16 +396,23 @@ def build(write=True):
                   for a, c, la, lo, z in zip(nx_, ny_, nlat, nlon, nz)],
         "edges": edge_rows,
         "terminals": term_rows,
-        "metro": lines,
+        "metro": [{"ref": li["ref"], "color": li["color"], "coords": [[round(p[0], 5), round(p[1], 5)] for p in simplify_geom(li["coords"], 60)]}
+                  for li in lines if li["coords"]],
+        "metro_routes": sorted({(li["ref"] or "", li.get("name") or "") for li in lines if not li["coords"]}),
         "dem": {"lats": dem.lats.tolist(), "lons": dem.lons.tolist(),
                 "z": np.round(dem.z, 1).tolist(), "onset": np.round(dem.onset, 2).tolist()},
     }
     if write:
         config.DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
-        (config.DATA_PROCESSED / "nanjing_network.json").write_text(json.dumps(out), encoding="utf-8")
+        config.processed_path(city).write_text(json.dumps(out), encoding="utf-8")
     return out
 
 
+def build_all(cities=None):
+    return {c: build(c)["meta"] for c in (cities or config.CITIES)}
+
+
 if __name__ == "__main__":
-    o = build()
-    print(json.dumps(o["meta"], indent=2))
+    import sys
+    for c in sys.argv[1:] or list(config.CITIES):
+        print(json.dumps(build(c)["meta"], indent=2))

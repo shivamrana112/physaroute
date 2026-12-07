@@ -8,10 +8,12 @@ application, tests and documentation in this repository. It does not cover:
    has no licence file. It is not included here; users clone it separately, and
    PhysaRoute imports it unmodified at run time for baseline comparison.
 
-2. data/raw/osm_roads.json and data/raw/osm_hospitals.json, which contain
-   OpenStreetMap data © OpenStreetMap contributors, available under the Open
-   Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/
-   Derived databases must remain under the ODbL.
+2. data/raw/<city>/osm_*.json for Delhi, Mumbai, Bengaluru, Hyderabad and
+   Chennai, which contain OpenStreetMap data © OpenStreetMap contributors,
+   available under the Open Database License (ODbL) 1.0:
+   https://opendatacommons.org/licenses/odbl/
+   Derived databases, including data/processed/ and the network masks stored in
+   results/, must remain under the ODbL.
 
-3. data/raw/srtm90m_grid.json, which samples NASA SRTM 90 m elevation data
-   (public domain), retrieved through the OpenTopoData API.
+3. data/raw/<city>/dem_grid.json, which sample NASA/USGS SRTM 90 m elevation
+   data (public domain), retrieved through the OpenTopoData API.
