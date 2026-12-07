@@ -29,7 +29,7 @@
 
 **Metrics in the notebook.** Clustering coefficient, characteristic path length, degree probability mass function (PMF), active and inactive agent counts, coverage ratio, foods reached per step, and steps needed to connect all foods for decay ∈ {0.15, 0.2, 0.25}.
 
-**Reproduction.** `models/original.py` runs this code unchanged on our 175 terminals: 105 metro stations and 70 hospitals on a 339 × 273 lattice. In our runs it connects all foods in roughly 300–450 steps, about 1–2 minutes per run. To compare it on equal terms, every `food_graph` edge is routed along the shortest road path.
+**Reproduction.** `models/original.py` runs this code unchanged on each city's terminals (137 foods in Chennai up to 268 in Delhi) on a 1/1000-degree lattice. In our runs it reached every food in Mumbai and Bengaluru, and all but one in Delhi and Chennai; experiment runs stop once 200 consecutive steps add no new food. To compare it on equal terms, every `food_graph` edge is routed along the shortest road path.
 
 ## 2. Candidate applications considered
 
@@ -54,7 +54,7 @@ The flood-resilient hospital access problem was chosen for five reasons:
 - five cities with different flood mechanisms (river, coast, lake chains) test whether a single parameter setting transfers;
 - it supports measurable comparison against established graph algorithms.
 
-**Why these five cities.** They are India's largest metro-rail cities and each has a recent, documented urban flood: the Yamuna at Delhi's Old Railway Bridge reached a record 208.66 m on 13 July 2023, beating 207.49 m from 1978; Santacruz in Mumbai recorded 944 mm of rain in 24 hours on 26 July 2005; Chennai received about 300 mm on 1 December 2015, with surplus releases from Chembarambakkam lake sending the Adyar over its banks; Hyderabad received about 192 mm on 13 October 2020 and the Musi overflowed; in Bengaluru, overnight rain of about 131 mm on 4–5 September 2022 made lakes such as Bellandur overflow onto the Outer Ring Road. Kolkata was left out to keep the compute budget within the project's limits.
+**Why these five cities.** They are India's largest metro-rail cities and each has a recent, documented urban flood: the Yamuna at Delhi's Old Railway Bridge reached a record 208.66 m on 13 July 2023, beating 207.49 m from 1978; Santacruz in Mumbai recorded 944 mm of rain in 24 hours on 26 July 2005; Chennai received about 300 mm on 1 December 2015, with surplus releases from Chembarambakkam lake sending the Adyar over its banks; Hyderabad received about 192 mm on 13 October 2020 and the Musi overflowed; in Bengaluru, heavy overnight rain on 4–5 September 2022 made lakes such as Bellandur overflow onto the Outer Ring Road. Kolkata was left out to keep the compute budget within the project's limits.
 
 **History.** An earlier version of this project used Nanjing, the city of the original SlimeMould dataset. HARP's default parameters and the k = 8 variant were chosen there. The Nanjing data and results were removed when the project moved to India, so the Indian cities are out-of-sample for every HARP parameter.
 
@@ -151,29 +151,26 @@ with W_lo and W_hi the 5th and 50th percentiles of w_e.
 
 ## 5. Experimental methodology
 
-All experiments run on the same processed network:
+Every experiment runs on each city's processed network (sizes in the README), with the same code and parameters in every city.
 
-- 3,904 junctions and 6,010 road links (2,816 km of carriageway);
-- 105 metro stations and 70 hospitals.
-
-**Experiment 1: main comparison.**
+**Experiment 1: main comparison (all five cities).**
 
 - Methods:
-  - original repository (5 seeds);
-  - Tero 2010 (10 seeds);
-  - HARP (10 seeds);
+  - original repository (seeds 0–2);
+  - Tero 2010 (seeds 0–9);
+  - HARP (seeds 0–9);
   - Steiner (Mehlhorn), hazard-weighted Steiner, Steiner with bridge augmentation, terminal MST, nearest-hospital Dijkstra forest and all-pairs Dijkstra union (deterministic).
 - Each network is scored with every metric and the 24-level flood stress curve.
-- Paired Wilcoxon signed-rank tests compare methods across seeds; effect sizes are matched-pairs rank-biserial.
+- Paired Wilcoxon signed-rank tests compare methods across seeds within a city, and across all city × seed pairs pooled; effect sizes are matched-pairs rank-biserial.
 
-**Experiment 2: sensitivity.** Using 3 seeds per value, vary one parameter at a time:
+**Experiment 2: transfer of k = 8 (all five cities).** HARP with k = 8 flow patterns per step, a setting chosen on Nanjing in the project's earlier version, is run on seeds 0–9 (static) and 0–4 (dynamic) without retuning.
+
+**Experiment 3: sensitivity (Delhi only, to keep within the compute budget).** Using 3 seeds per value, vary one parameter at a time:
 
 - α ∈ {0, 1, 3, 6, 10};
-- I₀ ∈ {0.5, 1, 2, 4};
-- μ ∈ {1.2, 1.5, 1.8, 2.2};
 - k ∈ {1, 2, 4, 8}.
 
-**Experiment 3: ablation.** Remove one HARP component at a time, using 5 seeds per variant:
+**Experiment 4: ablation (all five cities).** Remove one HARP component at a time, using 3 seeds per variant:
 
 - hazard term (α = 0);
 - demand flow (random pairs);
@@ -181,14 +178,14 @@ All experiments run on the same processed network:
 - re-growth (plain continuation);
 - or replace re-growth with a cold restart.
 
-**Experiment 4: dynamic rising flood.**
+**Experiment 5: dynamic rising flood (all five cities, seeds 0–4).**
 
 - Grow for 1,200 iterations.
 - Then raise the water in five stages up to the 45th percentile of onset levels, closing all newly flooded roads at each stage.
 - Run 200 iterations of adaptation per stage. Record service every 8 iterations, both with the readout and with thick tubes only.
 - Recovery time is the number of iterations until thick-tube service returns to 99% of its level just before the stage.
 - Static designs are scored at each stage without adaptation.
-- Comparison baseline: a Steiner tree re-solved from scratch at every stage on the surviving graph. It is an oracle, because it knows which roads have flooded.
+- Comparison baseline: a Steiner tree re-solved from scratch at every stage on the largest connected piece of the surviving graph. It knows which roads have flooded, but because it only spans the largest piece it is not an upper bound when the flood splits the road graph (as it does in Mumbai).
 
 ## 6. Literature review and research gap
 
@@ -250,9 +247,11 @@ The individual elements exist separately. Our contribution is their integration 
 20. Kasmalkar, I. et al. (2024). Flow-tub model: a modified bathtub flood model with hydraulic connectivity and path-based attenuation. *MethodsX* 12, 102524. https://doi.org/10.1016/j.mex.2023.102524
 21. Williams, L. L., Lück-Vogel, M. (2020). Comparative assessment of the GIS based bathtub model and an enhanced bathtub model for coastal inundation. *J. Coastal Conservation* 24, 23. https://doi.org/10.1007/s11852-020-00735-x
 22. Mehlhorn, K. (1988). A faster approximation algorithm for the Steiner problem in graphs. *Inf. Process. Lett.* 27(3), 125–128. https://doi.org/10.1016/0020-0190(88)90066-X
-23. Outlook India (July 2023). Yamuna recedes after crossing danger mark in Delhi (record 208.66 m on 13 July 2023). https://www.outlookindia.com/national/yamuna-recedes-after-crossing-danger-mark-in-delhi-news-310935
-25. NOAA NCEI (July 2005). Global hazards and significant events: 944 mm of rain in Mumbai on 26 July 2005. https://www.ncei.noaa.gov/sotc/hazards/200507
-26. Comptroller and Auditor General of India (2017). Report No. 4 of 2017: Performance audit of flood management and response in Chennai. https://cag.gov.in/
-27. Singh, G. P., Khole, M. (2024). A study of extreme rainfall events and urban flooding over Hyderabad, October 2020. *Mausam* 75(2), 443–460. https://doi.org/10.54302/mausam.v75i2.6047
-28. Down To Earth (September 2022). Bengaluru floods: city's stormwater drains are not good enough. https://www.downtoearth.org.in/climate-change/bengaluru-floods-city-s-stormwater-drains-are-not-good-enough-government-has-known-it-for-long-84800
-24. Zhang, W. (2022). SlimeMould, CITS4403 project. https://github.com/MoeBuTa/SlimeMould
+23. Zhang, W. (2022). SlimeMould, CITS4403 project. https://github.com/MoeBuTa/SlimeMould
+24. Outlook India / PTI (August 2023). Yamuna recedes after crossing danger mark in Delhi (record 208.66 m on 13 July 2023). https://www.outlookindia.com/national/yamuna-recedes-after-crossing-danger-mark-in-delhi-news-310935
+25. Scroll.in (13 July 2023). Yamuna swells to highest-ever level in Delhi (previous record 207.49 m, 1978, per the Central Water Commission). https://scroll.in/latest/1052504/
+26. NOAA NCEI (July 2005). Global hazards and significant events: 944 mm of rain in Mumbai on 26 July 2005. https://www.ncei.noaa.gov/sotc/hazards/200507
+27. Comptroller and Auditor General of India (2017). Report No. 4 of 2017: Performance audit of flood management and response in Chennai (executive summary). https://cag.gov.in/uploads/download_audit_report/2016/Executive_summary_of_Report_No_4_of_2017_-_Performance_Audit_of_Flood_Management_and_Response_in_Chennai_.pdf
+28. Down To Earth (December 2015). Chennai apart (about 300 mm of rain on 1 December 2015). https://www.downtoearth.org.in/news/chennai-apart-52265
+29. Singh, G. P., Khole, M., Shinde, A., Bhandari, S. (2024). A study of extreme rainfall events and urban flooding over Hyderabad, October 2020. *Mausam* 75(2), 443–460. https://doi.org/10.54302/mausam.v75i2.6047
+30. Prasad, S. (7 September 2022). Bengaluru floods: City's stormwater drains are not good enough & government has known it for long. *Down To Earth*. https://www.downtoearth.org.in/climate-change/bengaluru-floods-city-s-stormwater-drains-are-not-good-enough-government-has-known-it-for-long-84800

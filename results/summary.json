@@ -2,19 +2,19 @@
  "cities": {
   "delhi": {
    "name": "Delhi",
-   "n_runs": 58
+   "n_runs": 95
   },
   "mumbai": {
    "name": "Mumbai",
-   "n_runs": 56
+   "n_runs": 83
   },
   "bengaluru": {
    "name": "Bengaluru",
-   "n_runs": 56
+   "n_runs": 83
   },
   "hyderabad": {
    "name": "Hyderabad",
-   "n_runs": 56
+   "n_runs": 83
   },
   "chennai": {
    "name": "Chennai",
@@ -24,16 +24,16 @@
  "main": {
   "delhi": {
    "original": {
-    "TL_km": 423.58855000000005,
-    "MD_stretch": 1.6021961862357816,
-    "AD_stretch": 1.20369913307413,
-    "FT_length": 0.2662810238964384,
-    "hazard_exposure": 0.24366126270989646,
-    "resilience_index": 0.972514607218414,
+    "TL_km": 425.70214000000004,
+    "MD_stretch": 1.621642328836419,
+    "AD_stretch": 1.2494044585262252,
+    "FT_length": 0.2711756194912836,
+    "hazard_exposure": 0.2420164942293416,
+    "resilience_index": 0.9720945989521868,
     "terminal_connectivity": 1.0,
     "demand_served": 1.0,
-    "runtime_s": 169.32479951350024,
-    "edges": 1452.0
+    "runtime_s": 266.73426127566535,
+    "edges": 1449.3333333333333
    },
    "tero": {
     "TL_km": 364.422416,
@@ -145,6 +145,18 @@
    }
   },
   "mumbai": {
+   "original": {
+    "TL_km": 302.17659000000003,
+    "MD_stretch": 1.5145705845886483,
+    "AD_stretch": 1.1254826800556195,
+    "FT_length": 0.28457256386182234,
+    "hazard_exposure": 0.3039909624742502,
+    "resilience_index": 0.9542863557927311,
+    "terminal_connectivity": 1.0,
+    "demand_served": 1.0,
+    "runtime_s": 214.49382163331998,
+    "edges": 1283.0
+   },
    "tero": {
     "TL_km": 287.958601,
     "MD_stretch": 1.095286029113766,
@@ -255,6 +267,18 @@
    }
   },
   "bengaluru": {
+   "original": {
+    "TL_km": 382.06946,
+    "MD_stretch": 1.5292283093697707,
+    "AD_stretch": 1.0556678983548864,
+    "FT_length": 0.31823186329889,
+    "hazard_exposure": 0.11495179787600444,
+    "resilience_index": 0.9914447689383595,
+    "terminal_connectivity": 1.0,
+    "demand_served": 1.0,
+    "runtime_s": 189.83012376666497,
+    "edges": 1090.0
+   },
    "tero": {
     "TL_km": 348.570205,
     "MD_stretch": 1.1699142438110621,
@@ -365,6 +389,18 @@
    }
   },
   "hyderabad": {
+   "original": {
+    "TL_km": 223.92030333333332,
+    "MD_stretch": 1.455801243022994,
+    "AD_stretch": 1.0496099342077905,
+    "FT_length": 0.543286240328195,
+    "hazard_exposure": 0.36109280855079895,
+    "resilience_index": 0.9862676174916364,
+    "terminal_connectivity": 0.9861124790702256,
+    "demand_served": 1.0,
+    "runtime_s": 202.49559039999926,
+    "edges": 838.3333333333334
+   },
    "tero": {
     "TL_km": 226.11617099999998,
     "MD_stretch": 1.1478294674836451,
@@ -617,6 +653,36 @@
     "TL_during_flood": 279.62880218461544,
     "n": 5
    },
+   "no_hazard": {
+    "service_auc": 0.9459335916102835,
+    "min_served": 0.8873536655491542,
+    "TL_during_flood": 282.6545574358974,
+    "n": 3
+   },
+   "no_demand": {
+    "service_auc": 0.983595854001298,
+    "min_served": 0.9561674749644674,
+    "TL_during_flood": 305.0086208717949,
+    "n": 3
+   },
+   "no_multisource": {
+    "service_auc": 0.8189917388499287,
+    "min_served": 0.727718935675536,
+    "TL_during_flood": 272.0405524358974,
+    "n": 3
+   },
+   "no_boost": {
+    "service_auc": 0.9357900521553325,
+    "min_served": 0.866780045351474,
+    "TL_during_flood": 278.12192699999997,
+    "n": 3
+   },
+   "cold_restart": {
+    "service_auc": 0.9940990993503603,
+    "min_served": 0.950302343159486,
+    "TL_during_flood": 876.3001249487179,
+    "n": 3
+   },
    "steiner": {
     "service_auc": 0.9749508092660277,
     "min_served": 0.9444444444444444,
@@ -666,6 +732,36 @@
     "min_served": 0.6536585365853659,
     "TL_during_flood": 199.64907912307692,
     "n": 5
+   },
+   "no_hazard": {
+    "service_auc": 0.8208250025280354,
+    "min_served": 0.6544715447154471,
+    "TL_during_flood": 199.90754789743588,
+    "n": 3
+   },
+   "no_demand": {
+    "service_auc": 0.822744037862306,
+    "min_served": 0.6585365853658537,
+    "TL_during_flood": 225.419538,
+    "n": 3
+   },
+   "no_multisource": {
+    "service_auc": 0.7579423471222579,
+    "min_served": 0.5813008130081301,
+    "TL_during_flood": 200.1895325897436,
+    "n": 3
+   },
+   "no_boost": {
+    "service_auc": 0.8115679556395688,
+    "min_served": 0.632183908045977,
+    "TL_during_flood": 201.19662397435897,
+    "n": 3
+   },
+   "cold_restart": {
+    "service_auc": 0.9013141882139686,
+    "min_served": 0.6585365853658537,
+    "TL_during_flood": 628.0772479487181,
+    "n": 3
    },
    "steiner": {
     "service_auc": 0.9556782108937223,
@@ -717,6 +813,36 @@
     "TL_during_flood": 305.39054903076925,
     "n": 5
    },
+   "no_hazard": {
+    "service_auc": 0.9943061783118993,
+    "min_served": 0.967729468599034,
+    "TL_during_flood": 302.40253976923077,
+    "n": 3
+   },
+   "no_demand": {
+    "service_auc": 0.9916655776209552,
+    "min_served": 0.9536835748792271,
+    "TL_during_flood": 339.9186283846154,
+    "n": 3
+   },
+   "no_multisource": {
+    "service_auc": 0.9243971758599905,
+    "min_served": 0.8393599033816425,
+    "TL_during_flood": 304.1510416153846,
+    "n": 3
+   },
+   "no_boost": {
+    "service_auc": 0.9932409124691732,
+    "min_served": 0.9552042160737813,
+    "TL_during_flood": 305.0059314102564,
+    "n": 3
+   },
+   "cold_restart": {
+    "service_auc": 0.9983730026012635,
+    "min_served": 0.9855072463768116,
+    "TL_during_flood": 875.1103970512821,
+    "n": 3
+   },
    "steiner": {
     "service_auc": 0.9898287220026353,
     "min_served": 0.9636363636363636,
@@ -766,6 +892,36 @@
     "min_served": 0.9393939393939394,
     "TL_during_flood": 166.7808264769231,
     "n": 5
+   },
+   "no_hazard": {
+    "service_auc": 0.9845239448368522,
+    "min_served": 0.9393939393939394,
+    "TL_during_flood": 165.54283456410255,
+    "n": 3
+   },
+   "no_demand": {
+    "service_auc": 0.9851478708994076,
+    "min_served": 0.9393939393939394,
+    "TL_during_flood": 191.53924984615387,
+    "n": 3
+   },
+   "no_multisource": {
+    "service_auc": 0.9672019468031025,
+    "min_served": 0.9167950693374421,
+    "TL_during_flood": 169.87057220512818,
+    "n": 3
+   },
+   "no_boost": {
+    "service_auc": 0.983546722105113,
+    "min_served": 0.9244992295839752,
+    "TL_during_flood": 166.26619623076922,
+    "n": 3
+   },
+   "cold_restart": {
+    "service_auc": 0.9911964958118803,
+    "min_served": 0.9393939393939394,
+    "TL_during_flood": 627.4546724871794,
+    "n": 3
    },
    "steiner": {
     "service_auc": 0.9898577612863325,
@@ -1186,5 +1342,5 @@
   "steiner_resolve": "Steiner re-solved each stage (oracle)",
   "harp_k8": "HARP, k = 8"
  },
- "n_runs": 309
+ "n_runs": 427
 }

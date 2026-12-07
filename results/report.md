@@ -1,12 +1,12 @@
 # Cross-city results
 
-Built from 309 stored runs in 5 cities. Values are means over seeds; per-city intervals are in each city's own report.
+Built from 427 stored runs in 5 cities. Values are means over seeds; per-city intervals are in each city's own report.
 
 ## Delhi
 
 | Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
 |---|---|---|---|---|---|---|
-| Original SlimeMould (lattice CA) | 424 | 1.204 | 0.266 | 0.244 | 0.973 | 1.000 |
+| Original SlimeMould (lattice CA) | 426 | 1.249 | 0.271 | 0.242 | 0.972 | 1.000 |
 | Tero 2010 Physarum solver | 364 | 1.109 | 0.723 | 0.261 | 0.839 | 0.732 |
 | HARP (proposed) | 355 | 1.071 | 0.522 | 0.256 | 0.907 | 0.887 |
 | HARP, k = 8 | 357 | 1.080 | 0.479 | 0.256 | 0.953 | 0.961 |
@@ -21,6 +21,7 @@ Built from 309 stored runs in 5 cities. Values are means over seeds; per-city in
 
 | Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
 |---|---|---|---|---|---|---|
+| Original SlimeMould (lattice CA) | 302 | 1.125 | 0.285 | 0.304 | 0.954 | 1.000 |
 | Tero 2010 Physarum solver | 288 | 1.220 | 0.759 | 0.299 | 0.904 | 0.815 |
 | HARP (proposed) | 282 | 1.182 | 0.379 | 0.209 | 0.974 | 0.983 |
 | HARP, k = 8 | 280 | 1.165 | 0.364 | 0.206 | 0.987 | 0.999 |
@@ -35,6 +36,7 @@ Built from 309 stored runs in 5 cities. Values are means over seeds; per-city in
 
 | Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
 |---|---|---|---|---|---|---|
+| Original SlimeMould (lattice CA) | 382 | 1.056 | 0.318 | 0.115 | 0.991 | 1.000 |
 | Tero 2010 Physarum solver | 349 | 1.062 | 0.630 | 0.113 | 0.894 | 0.766 |
 | HARP (proposed) | 343 | 1.051 | 0.247 | 0.111 | 0.986 | 0.985 |
 | HARP, k = 8 | 340 | 1.054 | 0.179 | 0.113 | 0.996 | 0.996 |
@@ -49,6 +51,7 @@ Built from 309 stored runs in 5 cities. Values are means over seeds; per-city in
 
 | Method | TL_km | AD_stretch | FT_length | hazard_exposure | resilience_index | terminal_connectivity |
 |---|---|---|---|---|---|---|
+| Original SlimeMould (lattice CA) | 224 | 1.050 | 0.543 | 0.361 | 0.986 | 0.986 |
 | Tero 2010 Physarum solver | 226 | 1.117 | 0.740 | 0.338 | 0.976 | 0.908 |
 | HARP (proposed) | 207 | 1.051 | 0.376 | 0.302 | 0.998 | 1.000 |
 | HARP, k = 8 | 204 | 1.042 | 0.332 | 0.299 | 0.998 | 1.000 |

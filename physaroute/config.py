@@ -36,7 +36,7 @@ CITIES = {
         "bbox": {"south": 12.85, "west": 77.47, "north": 13.10, "east": 77.75},
         "metro": "Namma Metro",
         "water": "valley floors and lake chains (Vrishabhavathi, Koramangala–Challaghatta and Hebbal valleys)",
-        "event": "On 4–5 September 2022 about 131 mm of overnight rain made lakes such as Bellandur overflow; the Outer Ring Road, Sarjapur Road and Varthur were under water for days.",
+        "event": "On 4–5 September 2022 heavy overnight rain made lakes such as Bellandur overflow; the Outer Ring Road, Sarjapur Road and Varthur were under water for days.",
         "event_level": None,
     },
     "hyderabad": {
