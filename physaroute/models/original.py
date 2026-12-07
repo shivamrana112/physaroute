@@ -55,6 +55,7 @@ class OriginalRun:
         self.dish = Dish(dish_shape=self.shape, foods=self.foods, start_loc=start_loc,
                          mould_shape=(5, 5), init_mould_coverage=1, decay=decay)
         self.steps = 0
+        self.stopped_early = False
         self.error = None
         self.elapsed = 0.0
 
@@ -81,9 +82,18 @@ class OriginalRun:
             self.steps += 1
         self.elapsed += time.perf_counter() - t0
 
-    def run(self, max_steps=1500):
+    def run(self, max_steps=1500, patience=None):
+        best, since = -1, 0
         while not self.done() and self.steps < max_steps:
             self.step(1)
+            r = self.reached()
+            if r > best:
+                best, since = r, 0
+            else:
+                since += 1
+            if patience and since >= patience:
+                self.stopped_early = True
+                break
         return self
 
     def pheromone(self):
@@ -118,7 +128,7 @@ class OriginalRun:
     def stats(self):
         m = self.dish.mould
         return {
-            "steps": self.steps, "reached": self.reached(), "n_foods": self.n_foods,
+            "steps": self.steps, "reached": self.reached(), "stopped_early": self.stopped_early, "n_foods": self.n_foods,
             "error": self.error, "elapsed_s": self.elapsed,
             "lattice_shape": list(self.shape),
             "avg_ph": [float(x) if np.isfinite(x) else None for x in m.get_avg_ph()],

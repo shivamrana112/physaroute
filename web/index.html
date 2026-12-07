@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23122029%22/%3E%3Cpath d=%22M6 24 C12 8 20 26 26 8%22 stroke=%22%23F2B705%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -14,12 +15,13 @@
   <nav class="rail" aria-label="Sections">
     <a class="brand" href="#overview">
       <span class="brand-name">PhysaRoute</span>
-      <span class="brand-sub">Slime-mould networks for flood-resilient hospital access in Nanjing</span>
+      <span class="brand-sub">Slime-mould networks for flood-resilient hospital access in Indian cities</span>
     </a>
+    <div class="city-pick"><label for="city-select">City</label><select id="city-select" disabled><option>Loading…</option></select></div>
     <ol class="tube-nav">
       <li><a href="#overview">Overview</a></li>
       <li><a href="#simulation">Live simulation</a></li>
-      <li><a href="#environment">Nanjing environment</a></li>
+      <li><a href="#environment">City environment</a></li>
       <li><a href="#lab">Algorithm lab</a></li>
       <li><a href="#analytics">Results</a></li>
       <li><a href="#method">Methodology</a></li>
